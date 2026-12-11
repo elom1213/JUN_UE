@@ -2,7 +2,7 @@
 title: 작업 일지 (WORKLOG) — Unreal
 aliases: [WORKLOG, 작업일지, devlog, UE 작업일지]
 tags: [worklog, unreal, unreal-python]
-updated: 2026-11-20
+updated: 2026-12-11
 ---
 
 # 작업 일지 (WORKLOG) — Unreal
@@ -16,7 +16,15 @@ git 커밋 기록을 근거로 하루 작업을 요약한다. 최신 날짜가 �
 
 ---
 
-## 2026-11-20 (오늘)
+## 2026-12-11 (오늘)
+
+> [!summary] `A00530_jun_renamer` **목록 칸 겹침 수정** (플러그인 v01.14→01.15, 툴 v01.10)
+- 요청: Default 모드에서 `MaterialInstanceConstant` 같은 긴 타입 이름이 Current Name 칸과 겹침. 드래그로 칸 폭 조절 또는 더 나은 방법.
+- UMG 에 `Splitter` 가 없음을 5.4 · 5.7 에서 확인(드래그 열은 C++ 필요) → **Type 열 자동 맞춤**(숨긴 글자 Overlay, `umg.fit_width`)
+  + 이름 · 상태 칸 말줄임(`umg.text(clip=True)`) + 행 툴팁에 전체 이름.
+- 검증 5.4.4 · 5.7.4 **88/88**. 화면 폭은 에디터 확인 대기. #A00530 #widgets
+
+## 2026-11-20
 
 > [!summary] **`Tools > JUN` 을 Tools 메뉴 맨 위로** (플러그인 v01.13→01.14)
 - 요청: 어느 프로젝트에서든 JUN 툴이 Tools 메뉴 맨 위에 있게. `add_section(..., insert_type=ToolMenuInsertType.FIRST)` 한 줄.

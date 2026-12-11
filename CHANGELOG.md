@@ -1,5 +1,22 @@
 # CHANGELOG — JUNTools
 
+## v01.15 (2026-12-11)
+
+### Fixed
+- `A00530_jun_renamer` v01.10 — **Default 목록에서 긴 타입 이름(`MaterialInstanceConstant`)이 `Current Name` 칸을 덮던 문제.**
+  Type 열을 비율(1) 대신 **목록의 가장 긴 타입 이름 폭**으로 자동으로 맞춘다(머리글 포함, 목록이 바뀔 때마다).
+  이름 · 상태 칸은 넘치면 `...` 로 자르고, 행 툴팁에 전체 이름을 보인다 (Copy Name 미리보기도 같음).
+  드래그로 칸 경계를 옮기는 방식은 UMG 에 `Splitter` 가 없어(5.4 · 5.7 실측) C++ 없이는 불가 → 자동 맞춤으로 대신.
+
+### Added
+- `umg.fit_width(widget, samples)` — 여러 행의 한 열을 가장 긴 글자 폭으로 맞추는 Overlay(숨긴 글자로 폭 확보).
+- `umg.text(..., clip=True)` — 칸보다 긴 글자를 잘라 `...` 로.
+
+### Verified
+- `verify_a00530_renamer.py` — UE 5.4.4 · 5.7.4 **88/88** (열 폭 · 말줄임 · 툴팁 5개 추가).
+  5.4 로그의 `MTAccessDetector` ensure 1건은 변경 전 코드(83/83)에서도 똑같이 나는 엔진 쪽 경고(Copy Name 저장 중).
+  실제 화면 폭은 에디터 확인 필요.
+
 ## v01.14 (2026-11-20)
 
 ### Changed

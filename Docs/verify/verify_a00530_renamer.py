@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # Python Script by Ji Hun Park
-# last Update date : 2026-11-20
+# last Update date : 2026-12-11
 #
 # A00530 JUN_Renamer - headless verification.
 #
@@ -222,6 +222,33 @@ def main():
           "{} / {}".format(tab_view.rows.get_children_count(), len(rows)))
     check("status line updated", "will be renamed" in str(tab_view.status.get_text()),
           str(tab_view.status.get_text()))
+
+    # v01.10: Type column fits the longest type name (MaterialInstanceConstant overlapped Current Name)
+    def first_cell(row_widget):
+        line = row_widget.get_content() if isinstance(row_widget, unreal.EditorUtilityButton) else row_widget
+        return line, line.get_child_at(0)
+    header_line, header_type = first_cell(tab_view.header.get_child_at(0))
+    type_names = sorted({r.type_name for r in rows})
+    check("header Type cell is sized by every type name in the list",
+          isinstance(header_type, unreal.Overlay) and header_type.get_children_count() == len(type_names) + 2
+          and "MaterialInstanceConstant" in type_names, "{} / {}".format(header_type.get_children_count(), type_names))
+    row_line, row_type = first_cell(tab_view.rows.get_child_at(0))
+    hidden = [row_type.get_child_at(i).get_visibility() for i in range(row_type.get_children_count() - 1)]
+    check("row Type cell uses the same hidden sizers (same width as the header)",
+          isinstance(row_type, unreal.Overlay)
+          and row_type.get_children_count() == header_type.get_children_count()
+          and all(v == unreal.SlateVisibility.HIDDEN for v in hidden)
+          and row_type.get_child_at(row_type.get_children_count() - 1).get_visibility() != unreal.SlateVisibility.HIDDEN)
+    type_slot = row_line.get_child_at(0).slot
+    check("Type column is content-sized, not a ratio",
+          type_slot.get_editor_property("size").get_editor_property("size_rule") == unreal.SlateSizeRule.AUTOMATIC)
+    name_cell = row_line.get_child_at(1)
+    check("name cells clip with an ellipsis instead of covering the next column",
+          name_cell.get_clipping() == unreal.WidgetClipping.CLIP_TO_BOUNDS
+          and name_cell.get_editor_property("text_overflow_policy") == unreal.TextOverflowPolicy.ELLIPSIS)
+    check("row tooltip carries the full names",
+          rows[0].old_name in str(tab_view.rows.get_child_at(0).get_editor_property("tool_tip_text"))
+          and "Type: " in str(tab_view.rows.get_child_at(0).get_editor_property("tool_tip_text")))
 
     tab_view.name_filter.on_text_changed.broadcast("Rock")
     check("Name Filter box -> settings + list", settings.get_editor_property("name_filter") == "Rock"

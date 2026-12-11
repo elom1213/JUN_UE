@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # Python Script by Ji Hun Park
-# last Update date : 2026-11-20
+# last Update date : 2026-12-11
 #
 # 공용 - EUW 탭 안의 화면을 파이썬으로 조립하는 헬퍼.
 #
@@ -97,12 +97,37 @@ def color(linear):
     return unreal.SlateColor(specified_color=linear)
 
 
-def text(label, tint=None, bold=False):
+def text(label, tint=None, bold=False, clip=False):
+    """clip=True: 칸보다 길면 잘라서 끝을 "..." 로 (옆 칸을 덮지 않는다). 표처럼 칸 폭이 정해진 곳에서 쓴다."""
     widget = unreal.new_object(unreal.TextBlock)
     widget.set_font(editor_font(bold))
     widget.set_text(label)
     widget.set_color_and_opacity(color(tint or COLOR_TEXT))
+    if clip:
+        widget.set_clipping(unreal.WidgetClipping.CLIP_TO_BOUNDS)
+        try:
+            widget.set_editor_property("text_overflow_policy", unreal.TextOverflowPolicy.ELLIPSIS)
+        except Exception:
+            pass
     return widget
+
+
+def fit_width(widget, samples):
+    """widget 의 폭을 samples 중 가장 긴 글자의 폭에 맞춘다. 반환: Overlay.
+
+    표의 한 열을 "가장 긴 값" 폭으로 맞추는 용도. 행이 저마다 따로 된 HorizontalBox 라 열 폭을 공유할 수 없는데,
+    모든 행(과 머리글)에 같은 samples 를 **보이지 않게(Hidden = 자리는 차지)** 겹쳐 두면 모든 행의 그 칸이
+    같은 폭(= 가장 긴 값)이 된다. 글꼴 폭을 계산하지 않아도 Slate 가 실제 글꼴로 잰다.
+
+    samples: [(label, bold), ...]. 높이는 한 줄이라 늘지 않는다.
+    """
+    box = unreal.new_object(unreal.Overlay)
+    for label, bold in samples:
+        sizer = text(label, bold=bold)
+        sizer.set_visibility(unreal.SlateVisibility.HIDDEN)
+        box.add_child(sizer)
+    box.add_child(widget)
+    return box
 
 
 def button(keep, label, callback, tooltip="", align="center"):

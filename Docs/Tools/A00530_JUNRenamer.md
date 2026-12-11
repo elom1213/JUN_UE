@@ -2,7 +2,7 @@
 
 콘텐츠 브라우저 에셋의 **이름을 일괄 변경**한다. 미리보기로 결과를 먼저 보고 버튼으로 실행한다.
 
-- **버전**: v01.09 (2026-11-20) — **`Rename` 버튼을 Copy Name 버튼과 같은 자리(Default 페이지 맨 아래 오른쪽)로** (2.3). v01.08 = 탭 맨 위 **공용 메뉴 바** `Help > Copy Tool Name` · `Copy Tool Name + Tabs` (2.4). v01.07 = Copy Name 모드 리스트의 `Sort Base` / `Sort Targets` 버튼 이름을 `Sort` 로 통일. v01.06 = 콤보(Mode · Match)의 고른 값이 검게 보이지 않던 문제 수정. v01.05 = 설정 패널에서 위쪽 화면과 겹치는 항목 제거 (2.3). v01.04 = **Default / Copy Name 모드** · 공용 리스트 위젯. v01.03 = 에디터 스타일 · Load Selected 수정. v01.01 = 모달 창 → **도킹 탭**
+- **버전**: v01.10 (2026-12-11) — **목록 칸이 겹치지 않게** — Type 열을 가장 긴 타입 이름 폭에 자동으로 맞추고, 긴 이름은 `...` 로 자른 뒤 행 툴팁에 전부 보인다 (2.5). v01.09 = **`Rename` 버튼을 Copy Name 버튼과 같은 자리(Default 페이지 맨 아래 오른쪽)로** (2.3). v01.08 = 탭 맨 위 **공용 메뉴 바** `Help > Copy Tool Name` · `Copy Tool Name + Tabs` (2.4). v01.07 = Copy Name 모드 리스트의 `Sort Base` / `Sort Targets` 버튼 이름을 `Sort` 로 통일. v01.06 = 콤보(Mode · Match)의 고른 값이 검게 보이지 않던 문제 수정. v01.05 = 설정 패널에서 위쪽 화면과 겹치는 항목 제거 (2.3). v01.04 = **Default / Copy Name 모드** · 공용 리스트 위젯. v01.03 = 에디터 스타일 · Load Selected 수정. v01.01 = 모달 창 → **도킹 탭**
 - **엔진**: UE **5.4 이상** (EUW 에셋이 5.4 로 저장돼 있다)
 - **메뉴**: `Tools > JUN > Asset > JUN Renamer...`
 - **모듈**: `jun_tools/tools/A00530_jun_renamer/`
@@ -156,6 +156,30 @@ Base     Target     ->  New Name      Status
 - **v01.09** — `Rename` 실행 버튼은 Copy Name 모드의 `Copy Name` 버튼처럼 **페이지 맨 아래 오른쪽**에 있다.
   바꿀 행(Ready)이 없으면 꺼진다. 설정 패널의 `Rename` 버튼은 탭에서 숨겼다(모달 대체 창에서만 보임) —
   설정 클래스 구성이 바뀌어 **에디터 재시작 필요**.
+
+### 2.5 목록 열 폭 (v01.10)
+
+`MaterialInstanceConstant` 처럼 긴 타입 이름이 옆 `Current Name` 칸을 덮어 보이던 문제를 고쳤다.
+
+```
+Type                      Current Name        New Name          Status
+MaterialInstanceConstant  mtl_cloth       ->  mtl_cloth         No change
+Material                  M_VeryLongNam...->  M_VeryLongNam...  Ready
+```
+
+- **Type 열 = 목록에 있는 가장 긴 타입 이름의 폭.** 목록이 바뀔 때마다 다시 맞춘다 (머리글 `Type` 도 같이).
+  Material 만 있으면 좁고, MaterialInstanceConstant 가 섞이면 그만큼 넓어진다.
+- 나머지 열(Current · New · Status, Copy Name 모드의 Base · Target)은 기존 비율 그대로 남은 폭을 나누고,
+  **칸보다 긴 글자는 끝을 `...` 로 자른다** — 옆 칸을 덮지 않는다.
+- 잘린 글자는 **행에 마우스를 올리면 툴팁**으로 전부 보인다 (`Type:` / `Base:` · `현재 -> 새 이름` · `Status:` · 경로).
+
+> **드래그로 칸 경계를 옮기는 방식은 쓰지 않았다** — UMG 에는 `Splitter` 위젯이 없고(`unreal.Splitter` 없음,
+> 5.4 · 5.7 실측), 파이썬으로 위젯의 마우스 드래그를 받을 방법도 없다. 에디터의 `SHeaderRow` 처럼 끄는 열은
+> C++ 에디터 모듈(Slate)이 있어야 한다. 그래서 **사용자가 손댈 필요 없이 자동으로 맞추는** 방식을 택했다.
+>
+> 구현: 행마다 HorizontalBox 가 따로라 열 폭을 공유할 수 없어서, 머리글과 모든 행의 Type 칸에 **같은 타입 이름들을
+> 보이지 않게(`Hidden` = 자리는 차지) 겹쳐** 둔다 → 모든 칸이 가장 긴 이름 폭이 된다. 공용 헬퍼 `umg.fit_width()`,
+> 말줄임은 `umg.text(..., clip=True)`.
 
 ### 2.4 메뉴 바 — Help (v01.08)
 
@@ -324,7 +348,7 @@ UnrealEditor-Cmd.exe <Scratch>.uproject -PLUGIN="<JUN_UE>/JUNTools.uplugin" ^
 `/Game/JUNRenamerTest` 에 머티리얼 · 머티리얼 인스턴스를 만들어 실제로 이름을 바꾸고 디스크까지 확인한 뒤 지운다.
 v01.01: EUW 구조(루트 `DetailsView` · 변수 노출 · 탭 제목), `set_object`, 칸 편집 이벤트 → 미리보기 갱신,
 탭을 못 띄울 때 모달 대체, DEV_MODE · `Reload JUN Tools` 뒤에도 클래스 · 오브젝트 · 값이 유지되는지까지 본다.
-UE 5.4.4 · 5.7.4 에서 **43/43** (2026-11-20).
+UE 5.4.4 · 5.7.4 에서 **43/43** (2026-11-20). v01.10 (2026-12-11): 열 폭 검사 5개 추가 → **88/88**.
 
 **탭이 실제로 뜨는지 · 콘텐츠 브라우저를 누를 수 있는지 · 버튼이 보이는지는 헤드리스로 볼 수 없다** —
 커맨드렛은 탭을 아예 등록하지 않는다. 에디터 체크리스트는 계획서 §6.2

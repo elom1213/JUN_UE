@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # Python Script by Ji Hun Park
-# last Update date : 2026-11-20
+# last Update date : 2026-12-11
 #
 # A00530 JUN_Renamer - EUW 탭 안의 화면을 파이썬으로 조립한다 (v01.04).
 #
@@ -32,7 +32,11 @@ MODES = ["Default", "Copy Name"]
 MODE_DEFAULT, MODE_COPY = 0, 1
 
 # 원본 SHeaderRow 비율: Type 1 · Current 3 · Arrow 고정 · New 3 · Status 2
-COLUMNS = [("Type", 1.0), ("Current Name", 3.0), ("", 0.0), ("New Name", 3.0), ("Status", 2.0)]
+# v01.10: Type 은 비율 대신 **가장 긴 타입 이름 폭**에 맞춘다 (0 = 내용 크기, umg.fit_width).
+#   MaterialInstanceConstant 같은 긴 타입이 Current Name 칸을 덮던 문제. 나머지 칸은 넘치면 "..." 로 자른다.
+#   드래그로 칸 경계를 옮기는 건 UMG 에 Splitter 가 없어 C++ 없이는 불가 (5.4 · 5.7 실측) → 자동 맞춤으로 대신.
+TYPE_HEADER = "Type"
+COLUMNS = [(TYPE_HEADER, 0.0), ("Current Name", 3.0), ("", 0.0), ("New Name", 3.0), ("Status", 2.0)]
 COPY_COLUMNS = [("Base", 3.0), ("Target", 3.0), ("", 0.0), ("New Name", 3.0), ("Status", 2.0)]
 
 MATCH_OPTIONS = ["Anywhere", "Prefix Only", "Suffix Only"]   # naming.MATCH_* 순서
@@ -91,6 +95,7 @@ class TabView(object):
         self.match_mode = None
         self.load_selected = None
         self.rows = None
+        self.header = None      # 열 제목 자리 - 타입 열 폭이 목록에 따라 바뀌어 그릴 때마다 다시 만든다
         self.status = None
         self.details_view = None
         # Copy Name
@@ -167,7 +172,9 @@ def _build_default(view, settings):
     # 상태 줄 + 열 제목 + 목록
     view.status = umg.text("Ready")
     umg.add(page, view.status, padding=(7, 2, 7, 2))
-    umg.add(page, _header(COLUMNS), padding=(5, 0, 5, 0))
+    view.header = unreal.new_object(unreal.VerticalBox)
+    umg.add(view.header, _header(COLUMNS, _type_samples([])), padding=(0, 0, 0, 0))
+    umg.add(page, view.header, padding=(5, 0, 5, 0))
     view.rows = unreal.new_object(unreal.EditorUtilityScrollBox)
     view.keep.append(view.rows)
     umg.add(page, view.rows, weight=0.45, padding=(5, 0, 5, 2))
@@ -236,8 +243,20 @@ def _build_copy(view, settings):
     return page
 
 
-def _header(columns):
-    return umg.row(*[(umg.text(label, umg.COLOR_DIM, bold=True), weight) for label, weight in columns])
+def _header(columns, type_samples=None):
+    cells = []
+    for label, weight in columns:
+        cell = umg.text(label, umg.COLOR_DIM, bold=True)
+        if label == TYPE_HEADER and type_samples is not None:
+            cell = umg.fit_width(cell, type_samples)
+        cells.append((cell, weight))
+    return umg.row(*cells)
+
+
+def _type_samples(rows):
+    """타입 열 폭을 정할 글자들 - 머리글 "Type"(굵게) + 목록에 있는 서로 다른 타입 이름."""
+    names = sorted({row.type_name for row in rows})
+    return [(TYPE_HEADER, True)] + [(name, False) for name in names]
 
 
 def _commit_handler(name):
@@ -353,14 +372,24 @@ def _tint(widget, tint):
     return _apply
 
 
-def _row_button(line, package, keep):
+def _row_tooltip(row, first=""):
+    """행 툴팁 - 칸에서 "..." 로 잘린 글자도 여기서 전부 보인다."""
+    lines = [first] if first else []
+    lines.append("{}  ->  {}".format(row.old_name, row.new_name or "?"))
+    lines.append("Status: {}".format(row.status))
+    lines.append("")
+    lines.append("Click to show {} in the Content Browser.".format(row.old_package))
+    return "\n".join(lines)
+
+
+def _row_button(line, package, keep, tooltip=None):
     """행 = 투명한 버튼. 마우스를 올리면 살짝 밝아지고, 누르면 콘텐츠 브라우저에서 그 에셋을 찾는다."""
     holder = unreal.new_object(unreal.EditorUtilityButton)
     holder.set_background_color(umg.COLOR_CLEAR)
     slot = holder.add_child(line)
     slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_FILL)
     slot.set_padding(unreal.Margin(0, 0, 0, 0))
-    holder.set_tool_tip_text("Click to show {} in the Content Browser.".format(package))
+    holder.set_tool_tip_text(tooltip or "Click to show {} in the Content Browser.".format(package))
     holder.on_clicked.add_callable(_show_in_browser(package))
     holder.on_hovered.add_callable(_tint(holder, umg.COLOR_HOVER))
     holder.on_unhovered.add_callable(_tint(holder, umg.COLOR_CLEAR))
@@ -371,10 +400,10 @@ def _row_button(line, package, keep):
 def _name_cells(row):
     ready = row.ready
     return [
-        (umg.text(row.old_name), 3.0),
+        (umg.text(row.old_name, clip=True), 3.0),
         (umg.text("->", COLOR_READY if ready else umg.COLOR_DIM), 0),
-        (umg.text(row.new_name or "?", COLOR_READY if ready else umg.COLOR_DIM), 3.0),
-        (umg.text(row.status, umg.COLOR_TEXT if ready else umg.COLOR_DIM), 2.0),
+        (umg.text(row.new_name or "?", COLOR_READY if ready else umg.COLOR_DIM, clip=True), 3.0),
+        (umg.text(row.status, umg.COLOR_TEXT if ready else umg.COLOR_DIM, clip=True), 2.0),
     ]
 
 
@@ -383,11 +412,18 @@ def show_rows(rows, shown, total):
     view = _view()
     if view is None:
         return
+    # 타입 열: 머리글과 모든 행이 같은 글자들(samples)로 폭을 맞춘다 → 가장 긴 타입 이름 폭으로 정렬된다.
+    samples = _type_samples(rows)
+    view.header.clear_children()
+    umg.add(view.header, _header(COLUMNS, samples), padding=(0, 0, 0, 0))
+
     view.rows.clear_children()
     view.row_keep = []
     for row in rows:
-        line = umg.row((umg.text(row.type_name, COLOR_TYPE), 1.0), *_name_cells(row))
-        view.rows.add_child(_row_button(line, row.old_package, view.row_keep))
+        type_cell = umg.fit_width(umg.text(row.type_name, COLOR_TYPE), samples)
+        line = umg.row((type_cell, 0.0), *_name_cells(row))
+        tooltip = _row_tooltip(row, "Type: {}".format(row.type_name))
+        view.rows.add_child(_row_button(line, row.old_package, view.row_keep, tooltip))
 
     ready_count = sum(1 for row in rows if row.ready)
     view.match_count.set_text("{}/{} matched".format(shown, total))
@@ -412,8 +448,10 @@ def show_copy_rows(rows, warnings):
     for text in warnings:
         view.copy_rows.add_child(umg.text("[WARN] " + text, COLOR_WARN))
     for row in rows:
-        line = umg.row((umg.text(getattr(row, "base_name", "")), 3.0), *_name_cells(row))
-        view.copy_rows.add_child(_row_button(line, row.old_package, view.copy_row_keep))
+        base_name = getattr(row, "base_name", "")
+        line = umg.row((umg.text(base_name, clip=True), 3.0), *_name_cells(row))
+        tooltip = _row_tooltip(row, "Base: {}".format(base_name))
+        view.copy_rows.add_child(_row_button(line, row.old_package, view.copy_row_keep, tooltip))
 
     ready_count = sum(1 for row in rows if row.ready)
     if not rows and not warnings:

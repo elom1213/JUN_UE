@@ -72,6 +72,11 @@ def apply(self): ...
 **게임 스타일 주의**: `unreal.Button/EditableTextBox/ComboBoxString` 은 글꼴 24 게임 스타일 → `EditorUtility*` 판을 쓴다
 (Blutility, 생성자에서 `FDefaultStyleCache::GetEditor()`). TextBlock 은 에디터 판이 없음 → 에디터 입력칸 스타일 글꼴(9) 빌려 쓰기.
 
+**UMG 에 Splitter 없음 (2026-12-11, 5.4 · 5.7 실측)**: `unreal.Splitter` 가 없고 파이썬으로 마우스 드래그도 못 받는다 →
+드래그로 열 폭 조절은 C++(Slate `SHeaderRow`/`SSplitter`) 없이는 불가. 대신 행마다 따로인 HorizontalBox 의 열 폭은
+**숨긴(`HIDDEN` = 자리 차지) 샘플 글자 Overlay** 로 맞추고(`umg.fit_width`), 넘침은 `TextBlock.text_overflow_policy = ELLIPSIS`
++ `set_clipping(CLIP_TO_BOUNDS)`. UMG TextBlock 기본 visibility 는 `VISIBLE`.
+
 **디테일 뷰 갱신**: CallInEditor 실행 후 강제 새로고침은 없지만 `FPropertyNode::EnsureDataIsValid()` 가 틱마다
 배열 크기 변화(`ArraySizeChanged`)를 감지해 다시 그린다 → 버튼에서 배열 프로퍼티를 갱신해 결과 표시로 쓸 수 있다.
 파이썬 uproperty 는 항상 `CPF_Edit` 이고 `EditConst` 를 줄 수 없다(메타로도 안 된다).
