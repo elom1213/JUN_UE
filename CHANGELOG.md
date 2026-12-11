@@ -1,5 +1,16 @@
 # CHANGELOG — JUNTools
 
+## v01.16 (2026-12-11)
+
+### Added
+- `A00530_jun_renamer` v01.11 — **Default 모드에서 n 번째 자리에 문자열 끼우기.** 설정 패널 Rename 섹션에
+  `Insert Text` · `Insert At`(앞에 남길 글자 수, 0 = 맨 앞) · `Insert From End`(뒤에서 셈, 0 = 맨 끝).
+  자리는 Trim · Search/Replace 뒤, Prefix · Suffix 앞 이름에서 센다. 범위를 넘으면 끝에 붙인다.
+  로직 `naming.insert_at()`. 설정 클래스 구성 변경(`CLASS_LAYOUT` 4) → **에디터 재시작 필요**.
+
+### Verified
+- `verify_a00530_renamer.py` — UE 5.4.4 · 5.7.4 **91/91** (Insert 3개 추가). 5.4 의 `MTAccessDetector` ensure 1건은 기존과 같은 엔진 경고.
+
 ## v01.15 (2026-12-11)
 
 ### Fixed

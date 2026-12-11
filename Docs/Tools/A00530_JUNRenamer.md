@@ -2,7 +2,7 @@
 
 콘텐츠 브라우저 에셋의 **이름을 일괄 변경**한다. 미리보기로 결과를 먼저 보고 버튼으로 실행한다.
 
-- **버전**: v01.10 (2026-12-11) — **목록 칸이 겹치지 않게** — Type 열을 가장 긴 타입 이름 폭에 자동으로 맞추고, 긴 이름은 `...` 로 자른 뒤 행 툴팁에 전부 보인다 (2.5). v01.09 = **`Rename` 버튼을 Copy Name 버튼과 같은 자리(Default 페이지 맨 아래 오른쪽)로** (2.3). v01.08 = 탭 맨 위 **공용 메뉴 바** `Help > Copy Tool Name` · `Copy Tool Name + Tabs` (2.4). v01.07 = Copy Name 모드 리스트의 `Sort Base` / `Sort Targets` 버튼 이름을 `Sort` 로 통일. v01.06 = 콤보(Mode · Match)의 고른 값이 검게 보이지 않던 문제 수정. v01.05 = 설정 패널에서 위쪽 화면과 겹치는 항목 제거 (2.3). v01.04 = **Default / Copy Name 모드** · 공용 리스트 위젯. v01.03 = 에디터 스타일 · Load Selected 수정. v01.01 = 모달 창 → **도킹 탭**
+- **버전**: v01.11 (2026-12-11) — **n 번째 자리에 문자열 끼우기** — 설정 패널 Rename 섹션의 `Insert Text` · `Insert At` · `Insert From End` (3.3). v01.10 = **목록 칸이 겹치지 않게** — Type 열을 가장 긴 타입 이름 폭에 자동으로 맞추고, 긴 이름은 `...` 로 자른 뒤 행 툴팁에 전부 보인다 (2.5). v01.09 = **`Rename` 버튼을 Copy Name 버튼과 같은 자리(Default 페이지 맨 아래 오른쪽)로** (2.3). v01.08 = 탭 맨 위 **공용 메뉴 바** `Help > Copy Tool Name` · `Copy Tool Name + Tabs` (2.4). v01.07 = Copy Name 모드 리스트의 `Sort Base` / `Sort Targets` 버튼 이름을 `Sort` 로 통일. v01.06 = 콤보(Mode · Match)의 고른 값이 검게 보이지 않던 문제 수정. v01.05 = 설정 패널에서 위쪽 화면과 겹치는 항목 제거 (2.3). v01.04 = **Default / Copy Name 모드** · 공용 리스트 위젯. v01.03 = 에디터 스타일 · Load Selected 수정. v01.01 = 모달 창 → **도킹 탭**
 - **엔진**: UE **5.4 이상** (EUW 에셋이 5.4 로 저장돼 있다)
 - **메뉴**: `Tools > JUN > Asset > JUN Renamer...`
 - **모듈**: `jun_tools/tools/A00530_jun_renamer/`
@@ -18,6 +18,7 @@
 | 에셋 불러오기 · 필터 · Search/Replace(Anywhere / Prefix / Suffix) · Prefix · Suffix · 네이밍 규칙(CSV) · 텍스트 정리 · 미리보기 · 실행 | MANUProject `Tools > Asset Renamer` (`MANUEditor` 플러그인의 C++ Slate 탭 `SMANUAssetRenamerWidget`) |
 | **Trim Front / Trim Rear** + `-1 Front` / `-1 Rear` 버튼 | 마야 `A00330_NamingTool` > Quick Rename > Selection 의 `-1 Front` / `-1 Rear` |
 | **Copy Name** (Base → Targets, Prefix · Suffix · Search · Replace) | 마야 `A00330_NamingTool` > Copy Name |
+| **Insert Text / Insert At / Insert From End** (n 번째 자리에 끼우기) | 새 기능 (v01.11) |
 
 원본은 C++ 위젯이지만 JUN_UE 는 C++ 모듈이 없는 플러그인이다. 그래서 화면은 파이썬 uclass 를
 **디테일 패널**로 그린 것이고, 실행은 그 안의 **버튼**(`CallInEditor`)이다.
@@ -117,7 +118,7 @@ Material    XRock_A             ->   Rock_A          Ready          ← 행을 �
 | 모드 | 화면 |
 |------|------|
 | **Default** | 2.2 의 원본 모양 화면 + 설정 패널(**Assets · Rename 섹션만** — 접히는 Copy Name 섹션은 없앴다) |
-| **Copy Name** | Base / Targets **리스트 두 개** + 이름 칸 + 미리보기 + `Copy Name` 버튼 (3.3) |
+| **Copy Name** | Base / Targets **리스트 두 개** + 이름 칸 + 미리보기 + `Copy Name` 버튼 (3.4) |
 
 ```
 Mode: [Copy Name v]
@@ -146,7 +147,7 @@ Base     Target     ->  New Name      Status
 | 섹션 | 남은 것 | 위쪽 화면으로 옮긴 것 (패널에서 제거) |
 |------|---------|----------------------------------------|
 | Assets | Use Path Filter · Path Filter · `Load Folder` · `Load All /Game` · `Clear` | Loaded(→ 상태 줄 · `n/m matched`) · Name Filter · `Load Selected` |
-| Rename | Case Sensitive · Prefix · Suffix · Trim Front · Trim Rear · Use Naming Convention · Remove Spaces · Collapse Double Underscores · Capitalize Words · `-1 Front` · `-1 Rear` · `Reset Trim` · `Rename` | Search · Replace · Match · Rename Preview(→ 목록) · `Preview`(→ 자동 갱신) |
+| Rename | Case Sensitive · Prefix · Suffix · Trim Front · Trim Rear · Insert Text · Insert At · Insert From End · Use Naming Convention · Remove Spaces · Collapse Double Underscores · Capitalize Words · `-1 Front` · `-1 Rear` · `Reset Trim` · `Rename` | Search · Replace · Match · Rename Preview(→ 목록) · `Preview`(→ 자동 갱신) |
 
 - 뺀 항목은 지운 게 아니라 **`Filter and Preview` 섹션**으로 옮겼다 — 탭의 패널은 Assets · Rename 만 보여서 숨고,
   EUW 를 못 띄울 때의 모달 창(위쪽 화면이 없다)에서만 보인다.
@@ -208,7 +209,7 @@ Material                  M_VeryLongNam...->  M_VeryLongNam...  Ready
 **새 이름 계산 순서**
 
 ```
-Trim Front/Rear → Search/Replace → Prefix → Suffix → (수동 입력이 하나도 없을 때만) Naming Convention → 텍스트 정리
+Trim Front/Rear → Search/Replace → Insert → Prefix → Suffix → (수동 입력이 하나도 없을 때만) Naming Convention → 텍스트 정리
 ```
 
 | 입력 | 동작 |
@@ -217,6 +218,7 @@ Trim Front/Rear → Search/Replace → Prefix → Suffix → (수동 입력이 �
 | `Case Sensitive` | Search · Prefix · Suffix 비교. **기본 꺼짐** (원본 FString 기본값이 대소문자 무시) |
 | `Prefix` / `Suffix` | **이미 있으면 다시 붙이지 않는다** (원본과 같다). `sm_Rock` 에 `SM_` → 그대로 |
 | `Trim Front` / `Trim Rear` | **새 기능.** 지금 이름의 앞 / 뒤에서 지울 글자 수 |
+| `Insert Text` + `Insert At` · `Insert From End` | **새 기능 (v01.11).** n 번째 자리에 끼운다 — 아래 3.3 |
 | `Use Naming Convention` | 타입별 규칙(CSV) — 아래 6장. **기본 꺼짐** |
 | `Remove Spaces` · `Collapse Double Underscores` · `Capitalize Words` | 마지막에 적용 |
 
@@ -231,7 +233,29 @@ Trim Front/Rear → Search/Replace → Prefix → Suffix → (수동 입력이 �
 > 디스크 저장 · 참조 수정까지 따라오는 무거운 작업이라 **한 번 누를 때마다 바로 바꾸지 않고
 > 미리보기에 쌓은 뒤 `Rename` 한 번으로** 실행한다. 글자 수만큼 저장이 반복되지 않는다.
 
-### 3.3 Copy Name (A00330 Copy Name)
+### 3.3 n 번째 자리에 문자열 끼우기 — Insert (v01.11)
+
+설정 패널 **Rename** 섹션.
+
+| 칸 | 뜻 |
+|----|----|
+| `Insert Text` | 끼울 문자열. 비우면 아무 일도 안 한다 |
+| `Insert At` | **앞에 남길 글자 수.** `0` = 맨 앞, `2` = 두 글자 뒤. 이름보다 크면 맨 끝 |
+| `Insert From End` | 켜면 `Insert At` 을 **뒤에서** 센다. `0` = 맨 끝, `2` = 뒤에서 두 글자 앞 |
+
+```
+MI_Child   Insert Text = _N
+  Insert At 2                    → MI_N_Child
+  Insert At 0 + From End         → MI_Child_N
+  Insert At 2 + From End         → MI_Chi_Nld
+```
+
+- 자리는 **Trim · Search/Replace 뒤, Prefix · Suffix 앞** 이름에서 센다 — Prefix 를 붙여도 자리가 밀리지 않는다.
+- 수동 입력이므로 `Insert Text` 가 있으면 Naming Convention 은 쓰지 않는다(Search · Prefix 등과 같다).
+- Trim 과 달리 `Rename` 뒤에도 값이 남는다(Prefix · Suffix 와 같다) — 다시 누르면 또 끼운다.
+- 설정 클래스 구성이 바뀌어 **에디터 재시작 필요**.
+
+### 3.4 Copy Name (A00330 Copy Name)
 
 `Targets[i]` 의 이름을 `Prefix + (Search/Replace 한) Base[i] 이름 + Suffix` 로 바꾼다. 순서 기준.
 
@@ -301,7 +325,7 @@ UStaticMesh,SM_,,SM_|Mesh_|SK_,"",,IgnoreCase,100
 
 - 에셋 클래스(조상 포함)가 `AssetClass` 와 맞는 규칙 중 **Priority 가 가장 높은 것** 하나를 쓴다.
   `PrefixesToRemove` 중 처음 맞는 것 하나를 떼고 `NewPrefix + 이름 + NewSuffix`.
-- **수동 입력(Search · Prefix · Suffix · Trim)이 하나라도 있으면 규칙은 쓰지 않는다** (원본 규칙).
+- **수동 입력(Search · Prefix · Suffix · Insert · Trim)이 하나라도 있으면 규칙은 쓰지 않는다** (원본 규칙).
 
 **원본 대비 달라진 점** — 원본은 에셋을 **로드**해서 `IsA` 로 판정했고, 코드의 클래스 표에 없는
 클래스(`TextureCube` · `BehaviorTree` · `MediaTexture` · `LiveLinkFramePreProcessor` 등)의 규칙은 건너뛰었다.
@@ -348,7 +372,7 @@ UnrealEditor-Cmd.exe <Scratch>.uproject -PLUGIN="<JUN_UE>/JUNTools.uplugin" ^
 `/Game/JUNRenamerTest` 에 머티리얼 · 머티리얼 인스턴스를 만들어 실제로 이름을 바꾸고 디스크까지 확인한 뒤 지운다.
 v01.01: EUW 구조(루트 `DetailsView` · 변수 노출 · 탭 제목), `set_object`, 칸 편집 이벤트 → 미리보기 갱신,
 탭을 못 띄울 때 모달 대체, DEV_MODE · `Reload JUN Tools` 뒤에도 클래스 · 오브젝트 · 값이 유지되는지까지 본다.
-UE 5.4.4 · 5.7.4 에서 **43/43** (2026-11-20). v01.10 (2026-12-11): 열 폭 검사 5개 추가 → **88/88**.
+UE 5.4.4 · 5.7.4 에서 **43/43** (2026-11-20). v01.10 (2026-12-11): 열 폭 검사 5개 추가 → **88/88**. v01.11: Insert 검사 3개 추가 → **91/91**.
 
 **탭이 실제로 뜨는지 · 콘텐츠 브라우저를 누를 수 있는지 · 버튼이 보이는지는 헤드리스로 볼 수 없다** —
 커맨드렛은 탭을 아예 등록하지 않는다. 에디터 체크리스트는 계획서 §6.2

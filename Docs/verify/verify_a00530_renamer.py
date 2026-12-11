@@ -108,6 +108,25 @@ def main():
     check("reset trim", settings.get_editor_property("trim_front") == 0
           and settings.get_editor_property("trim_rear") == 0)
 
+    # Insert Text at position n (v01.11) - preview only, then cleared
+    settings.set_editor_property("insert_text", "_N")
+    settings.set_editor_property("insert_index", 2)
+    ui.preview_rename(settings)
+    preview = list(settings.get_editor_property("rename_preview"))
+    check("insert at 2 previewed", any("MI_Child  ->  MI_N_Child" in line for line in preview))
+    settings.set_editor_property("insert_index", 0)
+    settings.set_editor_property("insert_from_end", True)
+    ui.preview_rename(settings)
+    preview = list(settings.get_editor_property("rename_preview"))
+    check("insert from end previewed", any("MI_Child  ->  MI_Child_N" in line for line in preview))
+    settings.set_editor_property("insert_index", 99)
+    ui.preview_rename(settings)
+    preview = list(settings.get_editor_property("rename_preview"))
+    check("insert past range clamps", any("MI_Child  ->  _NMI_Child" in line for line in preview))
+    settings.set_editor_property("insert_text", "")
+    settings.set_editor_property("insert_index", 0)
+    settings.set_editor_property("insert_from_end", False)
+
     # Rename: trim the leading X off the three materials only (name filter), add suffix
     settings.set_editor_property("name_filter", "xr")  # filter ignores case
     settings.set_editor_property("trim_front", 1)

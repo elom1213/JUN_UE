@@ -22,6 +22,7 @@
 #   Assets    : 대상 에셋 불러오기 (선택 · 선택 폴더 · /Game 전체) + 경로/이름 필터   ← 원본
 #   Rename    : Search/Replace · Prefix · Suffix · 네이밍 규칙 · 텍스트 정리           ← 원본
 #               + Trim Front / Trim Rear 와 `-1 Front` / `-1 Rear` 버튼                ← A00330 Quick Rename
+#               + Insert Text / Insert At / Insert From End (n 번째 자리에 끼우기)      ← v01.11
 #   Copy Name : Base 이름을 Targets 로 복사 (Prefix · Suffix · Search · Replace)        ← A00330 Copy Name
 #
 # ── 미리보기 ──────────────────────────────────────────────────────────────────
@@ -79,7 +80,8 @@ def _ui():
 
 
 # 설정 클래스의 구성(프로퍼티 · 버튼 · 카테고리) 버전. 구성을 바꾸면 올린다 - 세션에 옛 클래스가 남아 있으면 재시작 안내.
-CLASS_LAYOUT = 3     # 3 = Rename 버튼을 탭 아래쪽(Copy Name 버튼 자리)으로 옮김 (툴 v01.09)
+CLASS_LAYOUT = 4     # 4 = Rename 섹션에 Insert Text / Insert At / Insert From End 추가 (툴 v01.11)
+                     # 3 = Rename 버튼을 탭 아래쪽(Copy Name 버튼 자리)으로 옮김 (툴 v01.09)
 
 # 탭 위쪽 화면과 겹쳐서 탭의 설정 패널에서는 숨기는 항목들의 카테고리 (모달 창에서만 보인다)
 DIALOG_CATEGORY = "Filter and Preview"
@@ -146,10 +148,19 @@ def _build_types():
         trim_rear = _prop(int, R, "Trim Rear",
                           "Characters removed from the end of the current name. "
                           "-1 Rear adds one.", ClampMin="0", UIMin="0")
+        # v01.11: n 번째 자리에 문자열 끼우기
+        insert_text = _prop(str, R, "Insert Text",
+                            "Inserted at Insert At. Counted after Trim and Search/Replace, "
+                            "before Prefix and Suffix.")
+        insert_index = _prop(int, R, "Insert At",
+                             "Characters kept before the inserted text. 0 = front, 2 = after the "
+                             "second character. Past the end = at the end.", ClampMin="0", UIMin="0")
+        insert_from_end = _prop(bool, R, "Insert From End",
+                                "Count Insert At from the end instead. 0 = at the end.")
         use_naming_convention = _prop(
             bool, R, "Use Naming Convention",
             "Apply the per-type rules in Config/jun_asset_rename_rules.csv. Only used when "
-            "Search, Prefix, Suffix and Trim are all empty.")
+            "Search, Prefix, Suffix, Insert Text and Trim are all empty.")
         remove_spaces = _prop(bool, R, "Remove Spaces", "Remove every space.")
         collapse_double_underscores = _prop(bool, R, "Collapse Double Underscores",
                                             "Turn __ into _.")
@@ -288,6 +299,9 @@ def _rename_options(settings):
         suffix=_get(settings, "suffix"),
         trim_front=_get(settings, "trim_front"),
         trim_rear=_get(settings, "trim_rear"),
+        insert_text=_get(settings, "insert_text"),
+        insert_index=_get(settings, "insert_index"),
+        insert_from_end=_get(settings, "insert_from_end"),
         use_naming_convention=_get(settings, "use_naming_convention"),
         remove_spaces=_get(settings, "remove_spaces"),
         collapse_underscores=_get(settings, "collapse_double_underscores"),

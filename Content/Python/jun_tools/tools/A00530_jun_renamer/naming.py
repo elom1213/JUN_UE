@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # Python Script by Ji Hun Park
-# last Update date : 2026-11-20
+# last Update date : 2026-12-11
 #
 # A00530 JUN_Renamer - 이름 문자열 규칙 (순수 파이썬, unreal 비의존).
 #
@@ -13,6 +13,7 @@
 #   - Maya_Python A00330_NamingTool
 #       Quick Rename > Selection 의 `-1 Front` / `-1 Rear` (trim_front / trim_rear)
 #       Copy Name 의 Prefix + (Search/Replace 한) Base 이름 + Set suffix
+#   - Insert (n 번째 자리에 문자열 끼우기) 는 새 기능 (툴 v01.11)
 
 import re
 
@@ -70,6 +71,21 @@ def trim(name, front=0, rear=0):
     if front + rear >= len(name):
         return ""
     return name[front:len(name) - rear]
+
+
+def insert_at(name, text, index=0, from_end=False):
+    """name 의 index 번째 자리에 text 를 끼운다 (툴 v01.11).
+
+    index 는 "앞에 남길 글자 수" 다 - 0 = 맨 앞, 2 = 두 글자 뒤 (``AB|CD``).
+    from_end 면 뒤에서 센다 - 0 = 맨 뒤, 2 = 뒤에서 두 글자 앞.
+    이름보다 큰 index 는 끝(from_end 면 맨 앞)에 붙인다. 음수는 0 으로 본다.
+    """
+    if not text:
+        return name
+    index = min(max(0, int(index or 0)), len(name))
+    if from_end:
+        index = len(name) - index
+    return name[:index] + text + name[index:]
 
 
 def search_replace(name, search, replace, mode=MATCH_ANYWHERE, case_sensitive=False):
@@ -152,6 +168,7 @@ class RenameOptions(object):
 
     def __init__(self, search="", replace="", match_mode=MATCH_ANYWHERE,
                  case_sensitive=False, prefix="", suffix="", trim_front=0, trim_rear=0,
+                 insert_text="", insert_index=0, insert_from_end=False,
                  use_naming_convention=False, remove_spaces=False,
                  collapse_underscores=False, capitalize_words=False):
         self.search = search or ""
@@ -162,6 +179,9 @@ class RenameOptions(object):
         self.suffix = suffix or ""
         self.trim_front = max(0, int(trim_front or 0))
         self.trim_rear = max(0, int(trim_rear or 0))
+        self.insert_text = insert_text or ""
+        self.insert_index = max(0, int(insert_index or 0))
+        self.insert_from_end = bool(insert_from_end)
         self.use_naming_convention = bool(use_naming_convention)
         self.remove_spaces = bool(remove_spaces)
         self.collapse_underscores = bool(collapse_underscores)
@@ -169,17 +189,18 @@ class RenameOptions(object):
 
     def has_manual_operation(self):
         """수동 입력이 하나라도 있으면 네이밍 규칙(CSV)을 쓰지 않는다 (원본 규칙)."""
-        return bool(self.search or self.prefix or self.suffix
+        return bool(self.search or self.prefix or self.suffix or self.insert_text
                     or self.trim_front or self.trim_rear)
 
 
 def build_new_name(name, options, convention=None):
     """한 에셋의 새 이름.
 
-    순서: Trim → Search/Replace → Prefix → Suffix → (수동 입력이 없을 때만) 네이밍 규칙
+    순서: Trim → Search/Replace → Insert → Prefix → Suffix → (수동 입력이 없을 때만) 네이밍 규칙
           → 텍스트 정리.
     Trim 을 맨 앞에 두는 이유: "지금 이름의 첫 글자를 지운다" 가 직관이고,
     뒤에 붙일 Prefix 를 지워 버리면 안 되기 때문이다.
+    Insert 의 자리는 Prefix / Suffix 를 붙이기 **전** 이름에서 센다 (Trim · 치환 뒤의 이름).
 
     convention : 이름 하나를 받아 규칙을 적용한 이름을 돌려주는 함수 (core 가 넘긴다).
     """
@@ -189,6 +210,8 @@ def build_new_name(name, options, convention=None):
         new_name = trim(new_name, options.trim_front, options.trim_rear)
         new_name = search_replace(new_name, options.search, options.replace,
                                   options.match_mode, options.case_sensitive)
+        new_name = insert_at(new_name, options.insert_text, options.insert_index,
+                             options.insert_from_end)
         new_name = add_prefix(new_name, options.prefix, options.case_sensitive)
         new_name = add_suffix(new_name, options.suffix, options.case_sensitive)
     elif options.use_naming_convention and convention is not None:

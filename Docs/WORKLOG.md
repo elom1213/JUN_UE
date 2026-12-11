@@ -18,6 +18,11 @@ git 커밋 기록을 근거로 하루 작업을 요약한다. 최신 날짜가 �
 
 ## 2026-12-11 (오늘)
 
+> [!summary] `A00530_jun_renamer` **n 번째 자리에 문자열 끼우기** (플러그인 v01.15→01.16, 툴 v01.11)
+- 요청: Default 모드에서 n 번째 자리에 원하는 문자열 삽입 (이미 있으면 만들지 말 것) → 기존에 없음을 확인 후 추가.
+- 설정 패널 Rename 섹션 `Insert Text` · `Insert At` · `Insert From End`. 순서 Trim → Search/Replace → **Insert** → Prefix → Suffix.
+- 검증 5.4.4 · 5.7.4 **91/91**. 설정 클래스 구성 변경 → 에디터 재시작 필요. #A00530
+
 > [!summary] `A00530_jun_renamer` **목록 칸 겹침 수정** (플러그인 v01.14→01.15, 툴 v01.10)
 - 요청: Default 모드에서 `MaterialInstanceConstant` 같은 긴 타입 이름이 Current Name 칸과 겹침. 드래그로 칸 폭 조절 또는 더 나은 방법.
 - UMG 에 `Splitter` 가 없음을 5.4 · 5.7 에서 확인(드래그 열은 C++ 필요) → **Type 열 자동 맞춤**(숨긴 글자 Overlay, `umg.fit_width`)
