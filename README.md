@@ -85,7 +85,8 @@ JUN_UE/
 ├─ Docs/
 │  ├─ 00_UE_Tool_Plugin_Guide.md # 설계 가이드 · 판단 근거 · 함정
 │  ├─ 01_Junction_Guide.md       # junction 이란 / 복사 대신 링크로 잇기
-│  ├─ WORKLOG.md                 # 작업 일지 (최신이 위)
+│  ├─ WORKLOG.md                 # 작업 일지 (현재 월, 최신이 위)
+│  ├─ worklog/                   # 지난 달 작업 일지 (월 롤링)
 │  ├─ Plans/                     # 제작 계획서 · 참고 프로토타입
 │  ├─ Tools/                     # 툴별 문서
 │  └─ verify/                    # 헤드리스 검증 스크립트

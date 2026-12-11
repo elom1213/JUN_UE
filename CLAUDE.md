@@ -33,7 +33,8 @@ JUN_UE/                                  = <Project>/Plugins/JUNTools/
 └── Docs/
     ├── 00_UE_Tool_Plugin_Guide.md       ★ 설계 근거 · 함정. 작업 전 열어볼 것
     ├── 01_Junction_Guide.md
-    ├── WORKLOG.md
+    ├── WORKLOG.md                       작업 일지 = 현재 월만 (경로 고정)
+    ├── worklog/YYYY-MM.md               지난 달 보관 (월 롤링, 규칙 worklog/README.md)
     └── Tools/A00NNN_<Name>.md           툴별 가이드
 ```
 
