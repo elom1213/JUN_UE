@@ -1,5 +1,20 @@
 # CHANGELOG — JUNTools
 
+## v01.17 (2026-12-13)
+
+### Fixed
+- `A00530_jun_renamer` v01.12 — **이름을 바꾸면 옛 이름 에셋이 함께 남던 문제** (UE 5.8.4 / Windows 10 에서 보고:
+  `file_01` 에 `_test` Insert → `file_01` · `file_01_test` 둘 다 존재).
+  엔진이 옛 패키지를 누가 아직 참조하면 옛 `.uasset` 삭제를 건너뛰는데(`ObjectTools::CleanupAfterSuccessfulDelete`),
+  그 상태에서 툴이 옛 경로를 `save_asset` 으로 저장하며 옛 파일을 다시 로드하고 있었다(저장은 `Illegal reference` 로 실패).
+  이제 리디렉터가 메모리에 있을 때만 옛 패키지를 저장하고, 남은 옛 파일은 새 `leftovers.py` 가
+  즉시 → 세션 중 재시도 → 다음 에디터 시작(`init_unreal.py`) 순으로 지운다.
+
+### Verified
+- UE 5.8.4 GUI 에디터 · 스크래치 프로젝트: 옛 패키지를 붙잡아 재현 → 수정 전 재시작 뒤 옛 · 새 6개 / 수정 뒤 새 3개.
+  세션 중 해제 · 다음 시작 정리 두 경로 모두 확인. SK · SKEL · PHY 3종 · MI 참조 Material 일반 경우 회귀 없음.
+- `verify_a00530_renamer.py` — UE 5.8.4 **91/91**.
+
 ## v01.16 (2026-12-11)
 
 ### Added

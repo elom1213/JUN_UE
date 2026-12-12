@@ -2,7 +2,7 @@
 title: 작업 일지 (WORKLOG) — Unreal
 aliases: [WORKLOG, 작업일지, devlog, UE 작업일지]
 tags: [worklog, unreal, unreal-python]
-updated: 2026-12-11
+updated: 2026-12-13
 ---
 
 # 작업 일지 (WORKLOG) — Unreal
@@ -30,7 +30,24 @@ git 커밋 기록을 근거로 하루 작업을 요약한다. 최신 날짜가 �
 
 ---
 
-## 2026-12-11 (오늘)
+## 2026-12-13 (오늘)
+
+> [!summary] **`A00530_jun_renamer` v01.12 — 이름을 바꾸면 옛 이름 에셋이 함께 남던 문제 수정** (플러그인 v01.16→01.17) `#A00530` `#rename` `#bugfix`
+- 요청: Windows 10 · UE 5.8.4 에서 Insert 로 이름을 바꾸면 `file_01` · `file_01_test` 가 둘 다 남는다. 증상이 있는지 확인하고 있으면 고칠 것.
+- 확인: 사용자 프로젝트 로그(`Project_JUN_2.log`)에서 SK · SKEL · PHY 3종 rename 직후 툴이 옛 패키지를 `save_asset` 으로 다시 저장하다
+  `Illegal reference to private object` 로 실패하고, 옛 `.uasset` 이 지워지지 않은 기록을 찾음.
+  엔진 소스 `ObjectTools::CleanupAfterSuccessfulDelete` — 옛 패키지를 무언가가 아직 참조하면 옛 파일 삭제를 건너뛴다.
+  스크래치 · 사용자 프로젝트(복제본)에서 그대로 따라 해서는 재현 안 됨 → 옛 패키지를 일부러 붙잡아 같은 상태를 만들어 **재현**
+  (재시작 뒤 옛 · 새 6개). 옛 파일은 로더가 쥐고 있어 바로 못 지움(`WinError 32`), `ResetLoaders` 는 파이썬에 없음.
+- 한 일: `core._settle_old_package()` — 옛 자리에 리디렉터가 메모리에 있을 때만 그 패키지를 저장(옛 파일을 다시 로드하던 `save_asset(옛 경로)` 제거).
+  리디렉터 없이 옛 파일이 남으면 새 `leftovers.py` 가 즉시 → 세션 중 2초마다 재시도(최대 2분) → 다음 시작(`init_unreal.py`) 순으로 지운다.
+  미룬 목록 `Saved/JUNTools/rename_leftovers.json`, 시작 때는 새 파일이 있고 옛 파일이 바뀌지 않았을 때만 삭제.
+  `unreal.ObjectRedirector` 는 파이썬에 노출돼 있지 않아 클래스 이름으로 판정.
+- 문서: [A00530_JUNRenamer](Tools/A00530_JUNRenamer.md) 5절 · 8절, `CHANGELOG.md` v01.17.
+- 검증: UE 5.8.4 GUI 에디터 — 세션 중 해제 경로 · 다음 시작 정리 경로 모두 새 이름 3개만 남음. 일반 경우(UI 흐름 SK · SKEL · PHY, MI 참조 Material) 회귀 없음.
+  사용자 프로젝트에 만든 시험용 `/Game/_JUNRenameTest` 는 지움, 원본 에셋 수정 시각 그대로.
+
+## 2026-12-11
 
 > [!summary] **`A00530_jun_renamer` v01.11 — Default 모드에 n 번째 자리 문자열 삽입 (Insert)** (플러그인 v01.15→01.16) `#A00530` `#rename`
 - 요청: JUN_Renamer 의 Default 모드에서 n 번째 자리에 원하는 문자열을 삽입하는 기능. **이미 있으면 만들지 말 것.**

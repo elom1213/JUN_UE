@@ -2,7 +2,7 @@
 
 콘텐츠 브라우저 에셋의 **이름을 일괄 변경**한다. 미리보기로 결과를 먼저 보고 버튼으로 실행한다.
 
-- **버전**: v01.11 (2026-12-11) — **n 번째 자리에 문자열 끼우기** — 설정 패널 Rename 섹션의 `Insert Text` · `Insert At` · `Insert From End` (3.3). v01.10 = **목록 칸이 겹치지 않게** — Type 열을 가장 긴 타입 이름 폭에 자동으로 맞추고, 긴 이름은 `...` 로 자른 뒤 행 툴팁에 전부 보인다 (2.5). v01.09 = **`Rename` 버튼을 Copy Name 버튼과 같은 자리(Default 페이지 맨 아래 오른쪽)로** (2.3). v01.08 = 탭 맨 위 **공용 메뉴 바** `Help > Copy Tool Name` · `Copy Tool Name + Tabs` (2.4). v01.07 = Copy Name 모드 리스트의 `Sort Base` / `Sort Targets` 버튼 이름을 `Sort` 로 통일. v01.06 = 콤보(Mode · Match)의 고른 값이 검게 보이지 않던 문제 수정. v01.05 = 설정 패널에서 위쪽 화면과 겹치는 항목 제거 (2.3). v01.04 = **Default / Copy Name 모드** · 공용 리스트 위젯. v01.03 = 에디터 스타일 · Load Selected 수정. v01.01 = 모달 창 → **도킹 탭**
+- **버전**: v01.12 (2026-12-13) — **이름을 바꾼 뒤 옛 이름 에셋이 함께 남던 문제 수정** — 엔진이 지우지 못한 옛 `.uasset` 을 툴이 정리한다 (5). v01.11 = **n 번째 자리에 문자열 끼우기** — 설정 패널 Rename 섹션의 `Insert Text` · `Insert At` · `Insert From End` (3.3). v01.10 = **목록 칸이 겹치지 않게** — Type 열을 가장 긴 타입 이름 폭에 자동으로 맞추고, 긴 이름은 `...` 로 자른 뒤 행 툴팁에 전부 보인다 (2.5). v01.09 = **`Rename` 버튼을 Copy Name 버튼과 같은 자리(Default 페이지 맨 아래 오른쪽)로** (2.3). v01.08 = 탭 맨 위 **공용 메뉴 바** `Help > Copy Tool Name` · `Copy Tool Name + Tabs` (2.4). v01.07 = Copy Name 모드 리스트의 `Sort Base` / `Sort Targets` 버튼 이름을 `Sort` 로 통일. v01.06 = 콤보(Mode · Match)의 고른 값이 검게 보이지 않던 문제 수정. v01.05 = 설정 패널에서 위쪽 화면과 겹치는 항목 제거 (2.3). v01.04 = **Default / Copy Name 모드** · 공용 리스트 위젯. v01.03 = 에디터 스타일 · Load Selected 수정. v01.01 = 모달 창 → **도킹 탭**
 - **엔진**: UE **5.4 이상** (EUW 에셋이 5.4 로 저장돼 있다)
 - **메뉴**: `Tools > JUN > Asset > JUN Renamer...`
 - **모듈**: `jun_tools/tools/A00530_jun_renamer/`
@@ -308,6 +308,18 @@ MI_Child   Insert Text = _N
   옛 자리 리디렉터 없음. 고칠 수 없는 참조가 있을 때만 리디렉터가 남는다 → 폴더 우클릭 > `Fix Up Redirectors`.
 - 바꾼 에셋(과 남은 리디렉터)만 저장한다. 원본은 에디터의 더티 패키지를 **전부** 저장했는데
   (`SaveDirtyPackages`), 이름 변경과 무관한 작업까지 저장되는 일을 막았다.
+- **옛 자리 정리 (v01.12)** — 옛 자리에 리디렉터가 메모리에 있으면 그 패키지만 저장한다. 리디렉터가 없는데
+  옛 `.uasset` 이 디스크에 남아 있으면 **엔진이 지우지 못한 옛 파일**이므로 툴이 지운다 (`leftovers.py`).
+  - 증상 (2026-12-13, UE 5.8.4): `file_01` 에 `_test` 를 Insert 하면 `file_01` · `file_01_test` 가 둘 다 남았다.
+  - 원인: 엔진(`ObjectTools::CleanupAfterSuccessfulDelete`)은 옛 패키지를 무언가가 아직 참조하면 옛 파일 삭제를
+    조용히 건너뛴다. 그러면 재시작 뒤 옛 이름 에셋이 되살아난다. 거기에 v01.11 까지는 옛 경로를
+    `EditorAssetLibrary.save_asset` 으로 저장했는데, 이 함수가 남은 옛 파일을 **다시 로드**해 저장하려다
+    `Illegal reference to private object` 로 실패했다.
+  - 옛 파일은 옛 패키지 로더가 쥐고 있어 바로 못 지울 수 있다 (`WinError 32`, 파이썬에 `ResetLoaders` 없음).
+    그래서 **즉시 → 에디터가 켜진 동안 2초마다 재시도(최대 2분) → 다음 에디터 시작 때** 순서로 지운다.
+    미룬 목록은 `<Project>/Saved/JUNTools/rename_leftovers.json`. 시작 때는 새 이름 파일이 있고 옛 파일이
+    기록 뒤 바뀌지 않았을 때만 지운다.
+  - 로그: `... is still in use - it will be removed ...` → `removed leftover old file ...`
 - 결과는 Output Log(`[JUNTools] Renamer:`)와 알림 창에 나온다.
 - **되돌리기(Ctrl+Z)는 기대하지 말 것** — 에셋 이름 변경은 원래 언두 대상이 아니다. 같은 툴로 다시 바꾼다.
 
@@ -373,6 +385,9 @@ UnrealEditor-Cmd.exe <Scratch>.uproject -PLUGIN="<JUN_UE>/JUNTools.uplugin" ^
 v01.01: EUW 구조(루트 `DetailsView` · 변수 노출 · 탭 제목), `set_object`, 칸 편집 이벤트 → 미리보기 갱신,
 탭을 못 띄울 때 모달 대체, DEV_MODE · `Reload JUN Tools` 뒤에도 클래스 · 오브젝트 · 값이 유지되는지까지 본다.
 UE 5.4.4 · 5.7.4 에서 **43/43** (2026-11-20). v01.10 (2026-12-11): 열 폭 검사 5개 추가 → **88/88**. v01.11: Insert 검사 3개 추가 → **91/91**.
+v01.12 (2026-12-13, UE 5.8.4 GUI 에디터): 옛 패키지를 일부러 붙잡아 엔진이 옛 파일을 못 지우는 상황을 재현 →
+수정 전에는 재시작 뒤 옛 · 새 에셋 6개, 수정 뒤에는 (a) 참조가 풀리면 세션 안에서, (b) 끝까지 안 풀리면 다음 시작 때 지워져 새 이름 3개만 남음.
+일반 경우(SK · SKEL · PHY 3종, MI 가 참조하는 Material) 회귀 없음.
 
 **탭이 실제로 뜨는지 · 콘텐츠 브라우저를 누를 수 있는지 · 버튼이 보이는지는 헤드리스로 볼 수 없다** —
 커맨드렛은 탭을 아예 등록하지 않는다. 에디터 체크리스트는 계획서 §6.2

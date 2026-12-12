@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # Python Script by Ji Hun Park
-# last Update date : 2026-08-14
+# last Update date : 2026-12-13
 #
 # JUNTools plugin entry point.
 #
@@ -28,3 +28,11 @@ try:
 except Exception:
     # 부팅 중 예외를 삼키지 않고 로그로 남긴다(에디터는 계속 뜨게 둔다).
     unreal.log_error("[JUNTools] startup failed:\n{}".format(traceback.format_exc()))
+
+try:
+    # A00530: 지난 세션에서 이름을 바꾼 뒤 지우지 못한 옛 .uasset 정리 (v01.17).
+    # 기록 파일이 없으면 아무것도 안 한다. 툴 본체(ui/core)는 임포트하지 않는다.
+    from jun_tools.tools.A00530_jun_renamer import leftovers
+    leftovers.cleanup_on_startup()
+except Exception:
+    unreal.log_error("[JUNTools] rename leftover cleanup failed:\n{}".format(traceback.format_exc()))

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # Python Script by Ji Hun Park
-# last Update date : 2026-11-20
+# last Update date : 2026-12-13
 #
 # A00530 JUN_Renamer - 에셋 수집 · 미리보기 · 이름 변경 (unreal 의존).
 #
@@ -17,7 +17,7 @@ import os
 
 import unreal
 
-from . import convention, naming
+from . import convention, leftovers, naming
 
 LOG_PREFIX = "[JUNTools] Renamer:"
 
@@ -366,6 +366,9 @@ def execute(rows, save=True):
       폴더 우클릭 > Fix Up Redirectors. (FixupReferencers 는 파이썬에 노출돼 있지 않다.)
     - 저장은 **이번에 바꾼 에셋과 그 리디렉터만** 한다. 원본은 SaveDirtyPackages 로 에디터의
       더티 패키지를 전부 저장했는데, 이름 변경과 무관한 작업까지 저장되는 것을 막았다.
+    - 옛 자리 정리는 _settle_old_package() 가 한다 (v01.17). 엔진은 옛 패키지를 누가 아직 참조하면
+      옛 .uasset 삭제를 건너뛰는데(ObjectTools::CleanupAfterSuccessfulDelete), 그러면 재시작 뒤
+      옛 이름과 새 이름 에셋이 둘 다 보인다 (2026-12-13, UE 5.8.4 사용자 프로젝트에서 발생).
     """
     ready = [row for row in rows if row.ready]
     if not ready:
@@ -399,10 +402,8 @@ def execute(rows, save=True):
     if save:
         for row in renamed:
             _save(row.new_package)
-            # 참조가 있던 에셋은 옛 자리에 리디렉터가 생긴다. 저장해 두지 않으면 디스크에
-            # 옛 .uasset 이 그대로 남아 다음 실행 때 같은 에셋이 둘이 된다.
-            if row.old_package.lower() != row.new_package.lower() and asset_exists(row.old_package):
-                _save(row.old_package)
+            if row.old_package.lower() != row.new_package.lower():
+                _settle_old_package(row)
 
     return renamed, failed
 
@@ -412,3 +413,45 @@ def _save(package):
         unreal.EditorAssetLibrary.save_asset(package, only_if_is_dirty=False)
     except Exception as error:
         warn("could not save {}: {}".format(package, error))
+
+
+def _package_file(package):
+    """/Game/Foo/Bar → <Content>/Foo/Bar.uasset (절대 경로). 못 구하면 ''."""
+    try:
+        path = unreal.PackageTools.package_name_to_filename(package, ".uasset")
+    except Exception:
+        return ""
+    return unreal.Paths.convert_relative_path_to_full(path) if path else ""
+
+
+def _settle_old_package(row):
+    """이름을 바꾼 뒤 옛 자리를 정리한다.
+
+    - 옛 자리에 리디렉터가 **메모리에** 있으면(고칠 수 없는 참조가 있었음) 그 패키지만 저장한다.
+    - 리디렉터가 없는데 옛 .uasset 이 디스크에 남아 있으면, 엔진이 지우지 못한 옛 파일이다
+      (옛 패키지를 무언가가 아직 참조하면 엔진이 삭제를 건너뛴다). 지우고 레지스트리에 알린다.
+
+    예전에는 EditorAssetLibrary.save_asset(옛 경로) 를 불렀는데, 이 함수는 메모리에 없으면
+    **디스크의 옛 파일을 다시 로드**한다 - 지워져야 할 옛 에셋이 되살아나 저장까지 시도되고
+    ("Illegal reference to private object" 로 실패), 옛 파일은 그대로 남았다 (v01.16 까지의 버그).
+    """
+    # unreal.ObjectRedirector 는 파이썬에 노출돼 있지 않다 (5.8.4 실측) → 클래스 이름으로 판정.
+    # find_object 는 로드하지 않는다 - 메모리에 있는 것만 본다.
+    redirector = unreal.find_object(None, "{}.{}".format(row.old_package, row.old_name))
+    if redirector is not None and redirector.get_class().get_name() == "ObjectRedirector":
+        try:
+            unreal.EditorLoadingAndSavingUtils.save_packages([redirector.get_outermost()], False)
+        except Exception as error:
+            warn("could not save redirector {}: {}".format(row.old_package, error))
+        return
+    if redirector is not None:
+        # 옛 자리에 리디렉터가 아닌 진짜 오브젝트가 있다 = 이름이 실제로 안 바뀐 것. 건드리지 않는다.
+        warn("{} still holds {} - left as is.".format(row.old_package, redirector.get_class().get_name()))
+        return
+
+    old_file = _package_file(row.old_package)
+    new_file = _package_file(row.new_package)
+    if not old_file or not os.path.isfile(old_file) or not new_file or not os.path.isfile(new_file):
+        return
+    # 즉시 → 에디터가 켜져 있는 동안 재시도 → 다음 시작 때 (leftovers.py)
+    leftovers.remove(row.old_package, old_file, new_file)
