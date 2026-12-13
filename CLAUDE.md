@@ -93,6 +93,10 @@ UnrealEditor-Cmd.exe <Project>.uproject -run=pythonscript -script="<verify.py>" 
 - **C++ 없이 입력 위젯** — `@unreal.uenum()` + `unreal.uvalue()` → 드롭다운,
   `unreal.uproperty(bool)` → 체크박스로 놓고 `unreal.EditorDialog.show_object_details_view()` 로 띄운다.
   모달이고 **디테일 뷰라 실시간 반영은 불가** → OK 에 일괄 적용. 오브젝트는 GC 되지 않게 참조를 붙잡을 것.
+- **설정 클래스는 파이썬에서 저장할 수 없다** — 파이썬 클래스가 없는 `UDeveloperSettings`(5.8 MCP · Terminal 등)는 CDO 로 값만
+  바꿀 수 있고 `save_config` 가 없다. 켜진 에디터의 `Saved/Config/...ini` 를 직접 고치면 종료 때 덮어쓰일 수 있다.
+  → **에디터가 꺼진 뒤 별도 프로세스로 ini 를 고친다** (A00540 `helper.py`). ini 배열은 `Key=` 줄 반복 (`+Key=` 는 Saved 층에서 안 읽힘).
+- **헤드리스는 PowerShell `Start-Process` 로 띄운다** — Bash 툴에서 `UnrealEditor-Cmd.exe` 를 바로 실행하면 로그 한 줄 없이 멈춘 적이 있다 (2026-12-13).
 - **uclass 재등록 ensure** — DEV_MODE 리로드마다 `@unreal.uclass()` 를 다시 만들면 살아 있는 이전 인스턴스가
   재인스턴싱되며 `PySelf->ob_type == PyType` ensure 가 뜬다. 타입 · 오브젝트는 jun_tools **밖**의 세션 모듈
   (`sys.modules["_jun_tools_session"]`)에 두어 세션당 1회만 등록하고, 메서드 · 이벤트는 최신 모듈로 디스패치한다

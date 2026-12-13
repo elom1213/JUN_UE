@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # Python Script by Ji Hun Park
-# last Update date : 2026-11-20
+# last Update date : 2026-12-13
 #
 # 툴 목록(레지스트리).
 #
@@ -28,7 +28,7 @@ class ToolSpec(object):
 
 
 # 섹션 표시 순서. 여기 없는 섹션은 뒤에 알파벳 순으로 붙는다.
-SECTION_ORDER = ["Test", "Rigging", "Animation", "Cinematic", "Asset"]
+SECTION_ORDER = ["Test", "Rigging", "Animation", "Cinematic", "Asset", "Setup"]
 
 
 TOOLS = [
@@ -84,6 +84,15 @@ TOOLS = [
         section="Asset",
         tooltip="Batch rename assets: search / replace, prefix / suffix, trim front / rear, "
                 "naming rules, and copy names from Base assets to Target assets.",
+    ),
+    ToolSpec(
+        tool_id="A00540_setup_tool",
+        label="Setup Tool...",
+        module="jun_tools.tools.A00540_setup_tool.ui",
+        entry="show",
+        section="Setup",
+        tooltip="Apply a saved set of editor settings (a profile) with one button. "
+                "Each profile says which engine versions it supports.",
     ),
 ]
 

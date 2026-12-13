@@ -8,9 +8,29 @@
 - **작성자**: Ji Hun Park (Junny)
 - **대상 저장소**: `JUN_UE` (플러그인 `JUNTools`, 현재 v01.17)
 - **툴 번호**: `A00540_setup_tool` (A00530 다음)
-- **상태**: **계획** — 구현 전. §8 결정 사항 답을 받은 뒤 P0 부터 시작
+- **상태**: **구현 완료 (2026-12-13)** — P0 ~ P6 완료. **P7(`Project_JUN` 에디터 확인) 남음**
+  → 툴 문서: [../Tools/A00540_SetupTool.md](../Tools/A00540_SetupTool.md) · 검증: [../verify/verify_a00540_setup.py](../verify/verify_a00540_setup.py)
+- **결정 (2026-12-13)**: UI = 도킹 탭(A00530 EUW 를 사용자가 5.4 에서 복제 → `EUW_SetupTool`, 탭 제목 `JUN Setup Tool`) ·
+  삭제 = 파일 삭제 · 재시작 뒤 = 다음 부팅 때 자동 · 프로파일 = 툴 폴더 `profiles/`
 - **선행 문서**: [00_UE_Tool_Plugin_Guide.md](../00_UE_Tool_Plugin_Guide.md)
 - **테스트 프로젝트**: `H:\235_JUN_UE_Project\Project_JUN` (UE 5.8, `Plugins/JUN` → 이 저장소 심볼릭 링크) — 사용자 지정
+
+---
+
+## ★ 구현 결과 — 계획과 달라진 점 (P0 실측 반영)
+
+P0(5.8.4 헤드리스)에서 **설정을 파이썬으로 저장할 길이 없다**는 게 확인돼 §3.3 · §3.4 의 설계를 바꿨다.
+
+| 계획 | 실측 | 바뀐 설계 |
+|------|------|-----------|
+| 설정 CDO + `save_config` | MCP · Terminal 설정 클래스는 파이썬 클래스가 없다 → CDO 는 잡히지만 `save_config` 없음(세션 한정) | 쓰지 않음 |
+| (대안) 5.8 `ConfigSettingsToolset.SetSectionProperties` | `call_method` 로 호출은 되지만 섹션이 **Editor Preferences 창을 연 뒤에야** 등록된다 | 쓰지 않음 |
+| 재시작 전 단계 / 후 단계 | 켜진 에디터의 ini 를 고치면 종료 때 덮어쓸 수 있다 | **파일 단계(플러그인 · ini)는 전부 에디터가 꺼진 뒤 도우미 프로세스(`helper.py`, 엔진 python.exe)가 처리**, 콘솔 단계만 재시작 뒤 |
+| `Restart Now` = 재시작 API | 파이썬에는 `quit_editor` 뿐 | 도우미가 종료를 기다렸다가 파일을 고치고 `UnrealEditor.exe <uproject>` 로 다시 띄운다. No = 사용자가 닫을 때 적용 |
+| step 종류 `set_setting` / `append_setting` | ini 배열은 **접두어 없는 줄 반복**이어야 읽힌다(`+Key=` 는 Saved 층에서 빈 배열) | `ini_value` / `ini_array_add` |
+
+검증 결과는 툴 문서 §6 — 5.4 · 5.5 · 5.7 31/31, 5.8 29/29 + 끝에서 끝(apply 4/4 → after 6/6), 기존 툴 회귀 없음.
+아래 본문은 계획 당시 기록으로 남긴다.
 
 ---
 

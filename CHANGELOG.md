@@ -1,5 +1,27 @@
 # CHANGELOG — JUNTools
 
+## v01.18 (2026-12-13)
+
+### Added
+- **`A00540_setup_tool` v01.00 — JUN Setup Tool.** 세팅 묶음(프로파일, `profiles/*.json`)을 버튼 하나로 적용하는 도킹 탭
+  (`Tools > JUN > Setup > Setup Tool...`). 프로파일 생성 · 수정은 Claude 가 JSON 으로, 삭제는 탭의 `Delete Profile`.
+  프로파일마다 `min_engine` / `max_engine` — 범위 밖이면 Apply 가 꺼진다. 툴 자체는 UE 5.4+.
+- 첫 프로파일 **`Claude MCP` (UE 5.8+)** — 플러그인 Unreal MCP · All Toolsets · Terminal 활성화, Auto Start Server,
+  Terminal Startup Commands(`set TERM=xterm-256color` · `cd /d "<프로젝트>"` · `claude`),
+  `ModelContextProtocol.GenerateClientConfig ClaudeCode`(→ `.mcp.json`).
+- 파일 단계(`.uproject` · `EditorPerProjectUserSettings.ini`)는 **에디터가 꺼진 뒤** 도우미 프로세스(`helper.py`, 엔진 python)가
+  고치고 에디터를 다시 띄운다. 콘솔 단계는 다음 시작 때 `init_unreal.py` → `pending.resume_on_startup()` 이 실행.
+- 에셋 `Content/A00540_setup_tool/EUW_SetupTool.uasset` (사용자 제작, 5.4 저장, 탭 제목 `JUN Setup Tool`).
+
+### Changed
+- `registry.py` — 섹션 `Setup` 추가. `init_unreal.py` — Setup Tool 재시작 후 처리 훅(별도 try 블록).
+- `JUNTools.uplugin` `VersionName` 이 01.14 에 머물러 있던 것을 01.18 로 맞춤.
+
+### Verified
+- `verify_a00540_setup.py` — UE 5.4.4 · 5.5.4 · 5.7.4 **31/31**, 5.8.4 **29/29**.
+  5.8.4 끝에서 끝: 플러그인이 꺼진 새 프로젝트에서 Apply → 도우미 5/5 → 다음 시작 때 `.mcp.json` 생성 · 6 단계 Done (**4/4 · 6/6**).
+- 회귀: `verify_menu.py` 5/5 · `verify_a00530_renamer.py` 91/91 (5.4.4 · 5.8.4).
+
 ## v01.17 (2026-12-13)
 
 ### Fixed

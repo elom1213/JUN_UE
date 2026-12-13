@@ -36,3 +36,11 @@ try:
     leftovers.cleanup_on_startup()
 except Exception:
     unreal.log_error("[JUNTools] rename leftover cleanup failed:\n{}".format(traceback.format_exc()))
+
+try:
+    # A00540: Setup Tool 이 재시작 뒤로 미룬 일 (콘솔 명령) + 에디터가 꺼진 동안 고친 파일 결과 요약.
+    # 기록 파일이 없으면 아무것도 안 한다. 툴 본체(ui/core)는 임포트하지 않는다.
+    from jun_tools.tools.A00540_setup_tool import pending
+    pending.resume_on_startup()
+except Exception:
+    unreal.log_error("[JUNTools] setup resume failed:\n{}".format(traceback.format_exc()))

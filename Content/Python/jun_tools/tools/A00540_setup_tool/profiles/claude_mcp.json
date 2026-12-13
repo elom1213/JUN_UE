@@ -1,0 +1,49 @@
+{
+  "name": "Claude MCP",
+  "description": "Use Claude Code with the Unreal MCP server: enable the plugins, auto start the server, open the Terminal in this project and run claude, and write .mcp.json.",
+  "min_engine": "5.8",
+  "steps": [
+    {
+      "type": "enable_plugin",
+      "label": "Enable plugin: Unreal MCP",
+      "plugin": "ModelContextProtocol"
+    },
+    {
+      "type": "enable_plugin",
+      "label": "Enable plugin: All Toolsets",
+      "plugin": "AllToolsets"
+    },
+    {
+      "type": "enable_plugin",
+      "label": "Enable plugin: Terminal",
+      "plugin": "Terminal"
+    },
+    {
+      "type": "ini_value",
+      "label": "Editor Preferences: Auto Start Server",
+      "ini": "EditorPerProjectUserSettings",
+      "section": "/Script/ModelContextProtocolEngine.ModelContextProtocolSettings",
+      "key": "bAutoStartServer",
+      "value": "True"
+    },
+    {
+      "type": "ini_array_add",
+      "label": "Editor Preferences: Terminal Startup Commands",
+      "ini": "EditorPerProjectUserSettings",
+      "section": "/Script/Terminal.TerminalSettings",
+      "key": "StartupCommands",
+      "values": [
+        "set TERM=xterm-256color",
+        "cd /d \"{project_dir}\"",
+        "claude"
+      ]
+    },
+    {
+      "type": "console_command",
+      "label": "Generate Claude Code client config (.mcp.json)",
+      "command": "ModelContextProtocol.GenerateClientConfig ClaudeCode",
+      "check_file": "{project_dir}/.mcp.json",
+      "requires_plugins": ["ModelContextProtocol"]
+    }
+  ]
+}

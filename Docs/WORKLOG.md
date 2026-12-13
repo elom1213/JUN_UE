@@ -32,6 +32,23 @@ git 커밋 기록을 근거로 하루 작업을 요약한다. 최신 날짜가 �
 
 ## 2026-12-13 (오늘)
 
+> [!summary] **`A00540_setup_tool` v01.00 — JUN Setup Tool + 프로파일 `Claude MCP` (UE 5.8+)** (플러그인 v01.17→01.18) `#A00540` `#setup` `#mcp`
+- 요청: 원하는 언리얼 세팅 묶음을 Profile 로 분류해 버튼 하나로 적용하는 툴. 생성 · 수정은 Claude, 삭제는 사용자.
+  첫 프로파일 `Claude MCP` — Unreal MCP · All Toolsets · Terminal 활성화, Auto Start Server, Terminal Startup Commands 3줄,
+  `ModelContextProtocol.GenerateClientConfig ClaudeCode`. 기존 툴은 5.8 미만에서도 계속 동작해야 함. 계획서 먼저 → 결정 뒤 구현.
+- 결정: 도킹 탭(사용자가 A00530 EUW 를 5.4 에서 복제 → `EUW_SetupTool`, 탭 제목 `JUN Setup Tool`) · 삭제 = 파일 삭제 ·
+  재시작 뒤 자동 이어서 실행 · 프로파일은 툴 폴더 `profiles/`. 테스트 프로젝트 `H:\235_JUN_UE_Project\Project_JUN`(사용자 지정).
+- 확인(P0, 5.8.4 소스 + 헤드리스): 플러그인 식별자 `ModelContextProtocol` · `AllToolsets` · `Terminal`, 설정 `bAutoStartServer`(소스 기본값 false) ·
+  `StartupCommands`(TArray) — 둘 다 `config=EditorPerProjectUserSettings`. 파이썬 클래스가 없어 `save_config` 불가,
+  `ConfigSettingsToolset` 은 Editor Preferences 창을 연 뒤에야 섹션이 등록됨 → 쓸 수 없음. ini 배열은 접두어 없는 줄 반복이어야 읽힘.
+- 한 일: 파일 단계(`.uproject` · ini)는 **에디터가 꺼진 뒤** 도우미 프로세스(`helper.py`, 엔진 python.exe)가 고치고 에디터를 다시 띄움.
+  콘솔 단계는 다음 시작 때 `pending.resume_on_startup()`. 모듈 `profiles` · `files` · `helper`(unreal 무의존) / `core` · `pending` · `ui`.
+  `.uplugin` 에 5.8 전용 의존성을 넣지 않아 5.4 ~ 5.7 에서 툴은 열리고 `Claude MCP` 만 Apply 가 꺼짐.
+- 문서: [A00540_SetupTool](Tools/A00540_SetupTool.md) (프로파일 작성 규칙 §3), [계획서](Plans/A00540_SetupTool_Plan.md), `CHANGELOG.md` v01.18.
+- 검증: `verify_a00540_setup.py` 5.4.4 · 5.5.4 · 5.7.4 **31/31**, 5.8.4 **29/29** + 끝에서 끝(플러그인 꺼진 새 프로젝트 → Apply → 도우미 5/5 →
+  다음 시작 `.mcp.json` · 6 단계 Done, **4/4 · 6/6**). 회귀 `verify_menu` 5/5 · `verify_a00530_renamer` 91/91 (5.4.4 · 5.8.4).
+  `Project_JUN` 에디터 확인(탭 모양 · Restart Now · Terminal 의 `claude`)은 대기.
+
 > [!summary] **`A00530_jun_renamer` v01.12 — 이름을 바꾸면 옛 이름 에셋이 함께 남던 문제 수정** (플러그인 v01.16→01.17) `#A00530` `#rename` `#bugfix`
 - 요청: Windows 10 · UE 5.8.4 에서 Insert 로 이름을 바꾸면 `file_01` · `file_01_test` 가 둘 다 남는다. 증상이 있는지 확인하고 있으면 고칠 것.
 - 확인: 사용자 프로젝트 로그(`Project_JUN_2.log`)에서 SK · SKEL · PHY 3종 rename 직후 툴이 옛 패키지를 `save_asset` 으로 다시 저장하다
