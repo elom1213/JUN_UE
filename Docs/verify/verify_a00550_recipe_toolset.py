@@ -182,6 +182,57 @@ def main():
     check("failure after duplicate raises", error is not None, str(error)[:120])
     check("failed copy is removed", not unreal.EditorAssetLibrary.does_asset_exist(FOLDER + "/ABP_Verify_Rollback"))
 
+    # ── 툴 3: add_node_comment / list_graph_comments / remove_graph_comment ──
+    def graph_of(target, graph_name):
+        return [g for g in library.list_graphs(target) if g.get_name() == graph_name][0]
+
+    commented = core.create_anim_blueprint(FOLDER, "ABP_Verify_Comment", skeleton_a)
+    anim_graph = graph_of(commented, "AnimGraph")
+    root = nodes_of(commented, "AnimGraph")[0]
+    root.set_node_pos(unreal.IntPoint(600, 300))
+    check("no comments at first", core.comment_texts(anim_graph) == [], str(core.comment_texts(anim_graph)))
+    if toolset_class is not None:
+        comment = toolset_class.add_node_comment(root, "Twist")
+    else:
+        comment = core.add_node_comment(root, "Twist")
+    check("comment node created", isinstance(comment, unreal.EdGraphNode_Comment), str(comment))
+    check("comment text", str(comment.get_comment_text()) == "Twist", str(comment.get_comment_text()))
+    size = unreal.BlueprintEditorLibrary.get_node_size(comment)
+    node_width = int(unreal.BlueprintEditorLibrary.get_node_size(root).x)
+    check("comment is title-only and as wide as the node",
+          (int(size.x), int(size.y)) == (node_width, core.COMMENT_HEIGHT), "{} vs node width {}".format(size, node_width))
+    check("comment holds no nodes", len(comment.get_nodes_in_comment()) == 0)
+    check("comment is not a K2 node (find_nodes does not see it)",
+          len(nodes_of(commented, "AnimGraph")) == 1, str(nodes_of(commented, "AnimGraph")))
+    for name in ("node_pos_x", "node_pos_y"):   # 위치를 파이썬으로 읽을 수 있는가
+        measure("comment {} readable".format(name), raises(lambda: comment.get_editor_property(name)) is None)
+    measure("comment position (expect 600, {})".format(300 - core.COMMENT_GAP - core.COMMENT_HEIGHT),
+            raises(lambda: say("MEASURE pos {} {}".format(
+                comment.get_editor_property("node_pos_x"), comment.get_editor_property("node_pos_y")))))
+    error = raises(lambda: core.add_node_comment(root, "Twist"))
+    check("same comment is not added twice", error is not None and "already exists" in error, str(error))
+    check("empty comment rejected", raises(lambda: core.add_node_comment(root, "  ")) is not None)
+    check("still one comment", core.comment_texts(anim_graph) == ["Twist"], str(core.comment_texts(anim_graph)))
+    core.add_node_comment(root, "RBF")
+    if toolset_class is not None:
+        check("tool lists comments", sorted(toolset_class.list_graph_comments(anim_graph)) == ["RBF", "Twist"],
+              str(toolset_class.list_graph_comments(anim_graph)))
+        check("tool removes a comment", toolset_class.remove_graph_comment(anim_graph, "RBF") == 1)
+    else:
+        check("core removes a comment", core.remove_graph_comment(anim_graph, "RBF") == 1)
+    check("removed comment is gone", core.comment_texts(anim_graph) == ["Twist"], str(core.comment_texts(anim_graph)))
+    error = raises(lambda: core.remove_graph_comment(anim_graph, "RBF"))
+    check("removing a missing comment raises", error is not None and "No comment" in error, str(error))
+    library.compile_blueprint(commented)
+    check("commented blueprint compiles", commented.get_editor_property("status") in up_to_date)
+    check("commented blueprint saves", unreal.EditorAssetLibrary.save_asset(FOLDER + "/ABP_Verify_Comment", False))
+    check("comment survives compile + save", core.comment_texts(graph_of(commented, "AnimGraph")) == ["Twist"])
+    # 레이어 그래프 안에도 달 수 있는가
+    layered = unreal.load_asset(FOLDER + "/ABP_Verify_Both")
+    layer_node = nodes_of(layered, "RBF")[0]
+    core.add_node_comment(layer_node, "InLayer")
+    check("comment inside a layer graph", core.comment_texts(graph_of(layered, "RBF")) == ["InLayer"])
+
     say("SUMMARY {}/{} passed".format(sum(RESULTS), len(RESULTS)))
 
 

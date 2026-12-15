@@ -121,6 +121,59 @@ def _build_class():
             return _core().create_anim_blueprint_from_template(
                 folder_path, asset_name, skeleton, layers, template)
 
+        @toolset_registry.tool_call
+        @staticmethod
+        def add_node_comment(node: unreal.EdGraphNode, text: str) -> unreal.EdGraphNode:
+            """Adds a title-only comment node right above a graph node.
+
+            The comment is as wide as the node, only as tall as its title bar,
+            and sits just above the node - it does not wrap the node and holds
+            no nodes. Works in any Blueprint graph, including an AnimGraph and
+            animation layers. The Blueprint is neither compiled nor saved.
+
+            Raises if the graph already holds a comment with the same text -
+            nothing is created then.
+
+            Args:
+                node: The node to label.
+                text: The comment text, e.g. Twist.
+
+            Returns:
+                The comment node that was created.
+            """
+            return _core().add_node_comment(node, text)
+
+        @toolset_registry.tool_call
+        @staticmethod
+        def list_graph_comments(graph: unreal.EdGraph) -> list[str]:
+            """Lists the text of every comment node in a graph.
+
+            Comment nodes are not returned by the Blueprint tools' find_nodes.
+
+            Args:
+                graph: The graph to read.
+
+            Returns:
+                The text of each comment node in the graph.
+            """
+            return _core().comment_texts(graph)
+
+        @toolset_registry.tool_call
+        @staticmethod
+        def remove_graph_comment(graph: unreal.EdGraph, text: str) -> int:
+            """Removes every comment node with the given text from a graph.
+
+            Raises if the graph holds no comment with that text.
+
+            Args:
+                graph: The graph to edit.
+                text: Exact text of the comment(s) to remove.
+
+            Returns:
+                The number of comment nodes removed.
+            """
+            return _core().remove_graph_comment(graph, text)
+
     return JunRecipeToolset
 
 

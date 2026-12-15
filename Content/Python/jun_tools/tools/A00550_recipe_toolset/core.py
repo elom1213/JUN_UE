@@ -21,6 +21,9 @@
 #     그래서 빈 레이어가 든 템플릿을 복제한다 → create_anim_blueprint_from_template().
 #     복제본에서도 스켈레톤 교체가 되고, 레이어 그래프는 remove_function_graph(blueprint, 이름) 으로 지워지며,
 #     두 레이어 · 한 레이어 · 레이어 없음 모두 컴파일된다 (헤드리스, 진짜 템플릿으로 확인).
+#   - 코멘트 노드는 BlueprintGraphEditor.add_comment_node(text, location, size) 로 만들어진다 (AnimGraph 포함).
+#     엔진 기본 MCP 툴셋(BlueprintTools)에는 이 함수가 노출돼 있지 않아서 add_node_comment() 로 감싼다.
+#     코멘트는 UK2Node 가 아니라서 list_all_nodes · get_node_pos 로는 보이지 않는다 → list_comment_nodes · get_comment_text.
 
 import unreal
 
@@ -28,6 +31,9 @@ import unreal
 TEMPLATE_PATH = "/JUNTools/A00550_recipe_toolset/ABP_JUN_LayerTemplate"
 # 레이어가 아닌 그래프 - 지우는 대상에서 뺀다
 BASE_GRAPHS = ("AnimGraph", "EventGraph")
+# 노드 위에 놓는 제목만 있는 코멘트 - 높이는 제목 줄(글꼴 18)만 보이는 값, 간격은 코멘트 아래와 노드 위 사이
+COMMENT_HEIGHT = 40
+COMMENT_GAP = 20
 
 
 def asset_path(folder_path, asset_name):
@@ -132,3 +138,52 @@ def create_anim_blueprint_from_template(folder_path, asset_name, skeleton, layer
         unreal.EditorAssetLibrary.delete_asset(path)
         raise
     return blueprint
+
+
+def _graph_editor(graph):
+    editor = unreal.BlueprintGraphEditor.get_graph_editor(graph)
+    if editor is None:
+        raise RuntimeError("Unable to open a graph editor for {}".format(graph))
+    return editor
+
+
+def comment_texts(graph):
+    """그래프에 있는 코멘트 노드의 글자 목록."""
+    return [str(comment.get_comment_text()) for comment in _graph_editor(graph).list_comment_nodes()]
+
+
+def add_node_comment(node, text):
+    """노드 바로 위에 제목만 있는 코멘트 노드를 만든다. 코멘트 안에 든 노드는 없다 (노드를 감싸지 않는다).
+
+    폭은 노드의 폭, 높이는 제목 줄만 보이는 COMMENT_HEIGHT 이고, 노드 위로 COMMENT_GAP 만큼 띄운다.
+    같은 글자의 코멘트가 그 그래프에 이미 있으면 만들지 않고 예외를 낸다. 컴파일 · 저장은 하지 않는다.
+    """
+    if node is None:
+        raise ValueError("node must not be None.")
+    text = (text or "").strip()
+    if not text:
+        raise ValueError("text must not be empty. Nothing was created.")
+    graph = node.get_outer()
+    if not isinstance(graph, unreal.EdGraph):
+        raise ValueError("{} is not a graph node.".format(node))
+    if text in comment_texts(graph):
+        raise RuntimeError("Comment already exists in {}, nothing was created: {}".format(graph.get_name(), text))
+
+    position = node.get_node_pos()
+    width = int(unreal.BlueprintEditorLibrary.get_node_size(node).x)
+    location = unreal.Vector2D(position.x, position.y - COMMENT_GAP - COMMENT_HEIGHT)
+    comment = _graph_editor(graph).add_comment_node(text, location, unreal.Vector2D(width, COMMENT_HEIGHT))
+    if comment is None:
+        raise RuntimeError("Unable to create the comment {} in {}".format(text, graph.get_name()))
+    return comment
+
+
+def remove_graph_comment(graph, text):
+    """그래프에서 글자가 `text` 인 코멘트 노드를 전부 지우고 지운 개수를 돌려준다. 없으면 예외를 낸다."""
+    editor = _graph_editor(graph)
+    targets = [comment for comment in editor.list_comment_nodes() if str(comment.get_comment_text()) == text]
+    if not targets:
+        raise RuntimeError("No comment {} in {}. Nothing was removed.".format(text, graph.get_name()))
+    for comment in targets:
+        editor.remove_comment_node(comment)
+    return len(targets)

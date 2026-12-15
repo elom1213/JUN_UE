@@ -32,6 +32,16 @@ git 커밋 기록을 근거로 하루 작업을 요약한다. 최신 날짜가 �
 
 ## 2026-12-15 (오늘)
 
+> [!summary] **`A00550_recipe_toolset` v01.02 — 그래프 코멘트 툴 3개** (플러그인 v01.20→01.21) `#A00550` `#mcp` `#recipe`
+- 요청: 레시피 `RIG_A000010` 갱신 — 애님 블루프린트에 트위스트 · RBF · 카와이 노드를 만들면 그 노드 **위에** 제목만 있는 코멘트(`Twist` · `RBF` · `KWI`)를 단다.
+- 확인: 엔진 기본 MCP 툴셋 `BlueprintTools` 에는 코멘트 노드를 만드는 툴이 없다. 파이썬에는 `BlueprintGraphEditor.add_comment_node` 가 있다(엔진 소스 + 헤드리스 실측).
+  코멘트는 `UK2Node` 가 아니라 `find_nodes` · `delete_node` 로 다룰 수 없고, 위치는 파이썬으로 읽을 수 없다.
+- 한 일: `core.py` 에 `add_node_comment`(노드 위 · 폭 = 노드 폭 · 높이 40 · 간격 20, 같은 글자가 있으면 거부) · `comment_texts` · `remove_graph_comment`,
+  `toolset.py` 에 MCP 툴 `add_node_comment` · `list_graph_comments` · `remove_graph_comment`. 툴이 늘어 **에디터 재시작 필요**.
+- 문서: [A00550_RecipeToolset](Tools/A00550_RecipeToolset.md) 1 · 4 · 5장, `CHANGELOG.md` v01.21.
+- 검증: `verify_a00550_recipe_toolset.py` 5.8.4 **73/73** (코멘트 17개 추가). 5.4 는 돌리지 않음.
+- 실사용: MANU 에디터(재시작 뒤)에서 MCP 로 불러 SIN Set011 애님 블루프린트 3개의 메인 AnimGraph 에 코멘트 4개(`Twist` 3 · `RBF` 1)를 달고 컴파일 · 저장했다 (레시피 `RIG_A000010` 4.7).
+
 > [!summary] **`A00550_recipe_toolset` v01.00 — JUN Recipe Toolset (MCP 툴셋, UE 5.8+)** (플러그인 v01.18→01.19) `#A00550` `#mcp` `#recipe`
 - 요청: 레시피 `RIG_A000010`(JUN_Recipe)이 KawaiiPhysics 플러그인 없이 실행되게 의존을 없애고, "템플릿 복제 + 스켈레톤 교체" 툴을 만든다. 계획서 먼저.
 - 결정: 번호 · 이름 `A00550_recipe_toolset` / `JunRecipeToolset` · 템플릿 에셋은 사용자가 5.4 에서 제작 · 메뉴 없음.

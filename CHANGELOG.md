@@ -1,5 +1,19 @@
 # CHANGELOG — JUNTools
 
+## v01.21 (2026-12-15)
+
+### Added
+- **`A00550_recipe_toolset` v01.02** — 그래프 코멘트 툴 3개. 엔진 기본 MCP 툴셋(`BlueprintTools`)에는 코멘트 노드를 만드는 툴이 없어서
+  `BlueprintGraphEditor.add_comment_node` 를 감쌌다. (툴이 늘어 에디터 재시작 필요)
+  - `add_node_comment(node, text)` — 노드 **바로 위**에 **제목만 있는** 코멘트. 폭은 노드 폭, 높이는 제목 줄(40), 노드와 20 띄운다.
+    노드를 감싸지 않고 안에 든 노드도 없다. 같은 글자의 코멘트가 그 그래프에 있으면 만들지 않는다.
+  - `list_graph_comments(graph)` — 그래프의 코멘트 글자 목록 (코멘트는 `find_nodes` 에 나오지 않는다).
+  - `remove_graph_comment(graph, text)` — 그 글자의 코멘트를 지운다.
+
+### Verified
+- `verify_a00550_recipe_toolset.py` — UE 5.8.4 **73/73** (코멘트 17개 추가: 생성 · 크기 · 중복 거부 · 목록 · 삭제 · 컴파일 · 저장 · 레이어 그래프 안).
+  5.4 는 이번에 돌리지 않았다 (5.4 에서는 툴셋이 등록되지 않고, 코멘트 툴은 5.8 API 를 쓴다).
+
 ## v01.20 (2026-12-15)
 
 ### Changed
