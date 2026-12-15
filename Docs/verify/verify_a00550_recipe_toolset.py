@@ -1,0 +1,128 @@
+# -*- coding: utf-8 -*-
+# Python Script by Ji Hun Park
+# last Update date : 2026-12-15
+#
+# A00550 Recipe Toolset - headless verification.
+#
+# Run against a SCRATCH project (it creates assets under /Game/JP__Verify and does not save them).
+# The scratch .uproject must enable the ToolsetRegistry plugin on UE 5.8+.
+#
+#   UnrealEditor-Cmd.exe <Scratch>.uproject -PLUGIN="<JUN_UE>/JUNTools.uplugin" ^
+#       -run=pythonscript -script="<this file>" -unattended -nosplash -nullrhi -AbsLog="<log>"
+#
+# Then grep the log for "[A00550-VERIFY]".
+
+import traceback
+
+import unreal
+
+TAG = "[A00550-VERIFY]"
+RESULTS = []
+FOLDER = "/Game/JP__Verify"
+SKELETON_A = "/Engine/EngineMeshes/SkeletalCube_Skeleton"
+SKELETON_B = "/Engine/EditorMeshes/SkeletalMesh/DefaultSkeletalMesh_Skeleton"
+MESH_A = "/Engine/EngineMeshes/SkeletalCube"
+
+
+def say(text):
+    unreal.log("{} {}".format(TAG, text))
+
+
+def check(name, condition, detail=""):
+    RESULTS.append(bool(condition))
+    say("{} {} {}".format("PASS" if condition else "FAIL", name, detail))
+
+
+def measure(name, value):
+    """판정이 아니라 실측값 기록 (계획서 2.2 의 M 항목)."""
+    say("MEASURE {} = {}".format(name, value))
+
+
+def raises(function):
+    try:
+        function()
+    except Exception as error:
+        return str(error)
+    return None
+
+
+def main():
+    version = unreal.SystemLibrary.get_engine_version()
+    say("engine {}".format(version))
+
+    from jun_tools.tools.A00550_recipe_toolset import core
+
+    # ── 등록 ────────────────────────────────────────────────────────────────
+    try:
+        import toolset_registry  # noqa: F401
+        has_registry = True
+    except ImportError:
+        has_registry = False
+    measure("toolset_registry importable", has_registry)
+    toolset_class = None
+    if has_registry:
+        from toolset_registry._registry_interface import get_toolset_registry
+        from jun_tools.tools.A00550_recipe_toolset import toolset
+        toolset_class = toolset.toolset_class()
+        registry = get_toolset_registry()
+        check("registry available", registry.is_available())
+        check("toolset registered at startup", registry.is_toolset_class_registered(toolset_class))
+        check("toolset class built once", toolset.toolset_class() is toolset_class)
+        # 리로드 뒤에도 해제 → 재등록이 되는가 (M6)
+        toolset.unregister()
+        check("unregister", not registry.is_toolset_class_registered(toolset_class))
+        check("register again", toolset.register() and registry.is_toolset_class_registered(toolset_class))
+
+    # ── 툴 1: create_anim_blueprint ─────────────────────────────────────────
+    skeleton_a = unreal.load_asset(SKELETON_A)
+    skeleton_b = unreal.load_asset(SKELETON_B)
+    mesh_a = unreal.load_asset(MESH_A)
+    check("engine skeletons load", skeleton_a is not None and skeleton_b is not None and mesh_a is not None,
+          "{} / {} / {}".format(skeleton_a, skeleton_b, mesh_a))
+
+    blueprint = core.create_anim_blueprint(FOLDER, "ABP_Verify_Core", skeleton_a)
+    check("core creates AnimBlueprint", isinstance(blueprint, unreal.AnimBlueprint))
+    check("target skeleton", blueprint.get_editor_property("target_skeleton") == skeleton_a)
+    if hasattr(unreal.BlueprintEditorLibrary, "list_graphs"):   # 5.8+ 에만 있다
+        graphs = sorted(graph.get_name() for graph in unreal.BlueprintEditorLibrary.list_graphs(blueprint))
+        check("graphs", "AnimGraph" in graphs, str(graphs))
+    error = raises(lambda: core.create_anim_blueprint(FOLDER, "ABP_Verify_Core", skeleton_a))
+    check("existing asset is not overwritten", error is not None and "already exists" in error, str(error))
+    check("None skeleton rejected", raises(lambda: core.create_anim_blueprint(FOLDER, "ABP_Verify_None", None)) is not None)
+    check("nothing created for None skeleton", not unreal.EditorAssetLibrary.does_asset_exist(FOLDER + "/ABP_Verify_None"))
+    if not has_registry:
+        # 5.8 미만: 툴셋은 등록되지 않고, 아래 실측은 5.8+ API 를 쓴다. 플러그인이 뜨고 core 가 도는 것까지만 본다
+        say("SUMMARY {}/{} passed (no toolset registry - measurements skipped)".format(sum(RESULTS), len(RESULTS)))
+        return
+    unreal.BlueprintEditorLibrary.compile_blueprint(blueprint)
+    measure("status after compile", blueprint.get_editor_property("status"))
+
+    if toolset_class is not None:
+        via_tool = toolset_class.create_anim_blueprint(FOLDER, "ABP_Verify_Tool", skeleton_a)
+        check("tool creates AnimBlueprint", isinstance(via_tool, unreal.AnimBlueprint))
+
+    # ── 실측 ────────────────────────────────────────────────────────────────
+    # M4 프리뷰 메시 - 파이썬으로 지정할 수 없다 (그래서 툴에 인자가 없다). 엔진이 바뀌면 여기서 드러난다
+    measure("M4 preview mesh settable", raises(
+        lambda: blueprint.set_editor_property("preview_skeletal_mesh", mesh_a)) is None)
+    # M1 (부분) 만들어진 애님 블루프린트의 대상 스켈레톤 교체 - 레이어가 든 복제본은 템플릿이 생긴 뒤 확인
+    swap = core.create_anim_blueprint(FOLDER, "ABP_Verify_Swap", skeleton_a)
+    error = raises(lambda: swap.set_editor_property("target_skeleton", skeleton_b))
+    measure("M1 set target_skeleton error", error)
+    measure("M1 target after set", swap.get_editor_property("target_skeleton"))
+    unreal.BlueprintEditorLibrary.compile_blueprint(swap)
+    measure("M1 status after compile", swap.get_editor_property("status"))
+    # M3 레이어 그래프를 지울 때 쓸 함수가 있는가
+    library = unreal.BlueprintEditorLibrary
+    measure("M3 graph functions", [name for name in dir(library) if "graph" in name])
+    # 템플릿
+    template = "/JUNTools/A00550_recipe_toolset/ABP_JUN_LayerTemplate"
+    measure("template exists", unreal.EditorAssetLibrary.does_asset_exist(template))
+
+    say("SUMMARY {}/{} passed".format(sum(RESULTS), len(RESULTS)))
+
+
+try:
+    main()
+except Exception:
+    say("FAIL exception\n{}".format(traceback.format_exc()))

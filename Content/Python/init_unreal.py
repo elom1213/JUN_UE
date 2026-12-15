@@ -44,3 +44,17 @@ try:
     pending.resume_on_startup()
 except Exception:
     unreal.log_error("[JUNTools] setup resume failed:\n{}".format(traceback.format_exc()))
+
+try:
+    # A00550: 레시피용 MCP 툴셋 등록 (UE 5.8+ · ToolsetRegistry 플러그인이 켜져 있을 때만).
+    # toolset_registry 가 없으면 건너뛴다 - 5.8 미만에서도 나머지 툴은 그대로 뜬다.
+    try:
+        import toolset_registry  # noqa: F401
+    except ImportError:
+        pass
+    else:
+        from jun_tools.tools.A00550_recipe_toolset import toolset as _recipe_toolset
+        if _recipe_toolset.register():
+            unreal.log("[JUNTools] MCP toolset registered: JunRecipeToolset")
+except Exception:
+    unreal.log_error("[JUNTools] recipe toolset registration failed:\n{}".format(traceback.format_exc()))
