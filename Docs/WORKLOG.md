@@ -41,7 +41,9 @@ git 커밋 기록을 근거로 하루 작업을 요약한다. 최신 날짜가 �
 - 한 일: `core.py`(unreal 만 의존) · `toolset.py`(등록, uclass 는 세션 모듈에 두어 세션당 1 회) · `init_unreal.py` 등록 블록.
   실패하면 복제본을 지우고, 기존 에셋은 덮어쓰지 않는다.
 - 문서: [A00550_RecipeToolset](Tools/A00550_RecipeToolset.md), [계획서](Plans/A00550_RecipeToolset_Plan.md), `CHANGELOG.md` v01.19.
-- 검증: `verify_a00550_recipe_toolset.py` 5.8.4 **50/50**, 5.4.4 **6/6**(툴셋 미등록 확인). 켜진 에디터에서 MCP 로 부르는 확인은 대기.
+- 검증: `verify_a00550_recipe_toolset.py` 5.8.4 **50/50**, 5.4.4 **6/6**(툴셋 미등록 확인). 
+- 정정 · 실사용: MANU 에디터에서 MCP 로 두 툴을 불러 SIN Set011 애님 블루프린트 3개를 만들었다(레시피 `RIG_A000010`).
+  그때 **템플릿 레이어의 입력 포즈와 출력이 이어져 있지 않음**을 확인 — 문서 · 툴 설명의 "바로 이어져 있다" 를 바로잡았다.
 
 ## 2026-12-13
 

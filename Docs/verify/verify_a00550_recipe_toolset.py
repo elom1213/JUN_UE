@@ -123,7 +123,8 @@ def main():
         return unreal.BlueprintGraphEditor.get_graph_editor(graph).list_all_nodes()
 
     def layer_is_passthrough(target, layer):
-        """레이어 안에 입력 포즈 InPose_<레이어> 와 Output Pose 만 있는가."""
+        """레이어 안에 입력 포즈 InPose_<레이어> 와 Output Pose 만 있는가. (둘의 연결 여부는 보지 않는다 -
+        템플릿은 둘을 잇지 않은 채로 저장돼 있다. 이름은 처음 쓴 그대로 둔다.)"""
         nodes = nodes_of(target, layer)
         kinds = sorted(node.get_class().get_name() for node in nodes)
         names = [str(node.get_editor_property("node").get_editor_property("name")) for node in nodes
@@ -137,7 +138,7 @@ def main():
     check("template skeleton is engine default", template.get_editor_property("target_skeleton") == skeleton_a)
     for layer in ("RBF", "KWI"):
         ok, detail = layer_is_passthrough(template, layer)
-        check("template layer {} is pass-through".format(layer), ok, detail)
+        check("template layer {} holds only input and output".format(layer), ok, detail)
     main_kinds = [node.get_class().get_name() for node in nodes_of(template, "AnimGraph")]
     check("template main graph holds only the output", main_kinds == ["AnimGraphNode_Root"], str(main_kinds))
 
@@ -154,7 +155,7 @@ def main():
         check("{} compiled".format(name), made.get_editor_property("status") in up_to_date)
         for layer in layers:
             ok, detail = layer_is_passthrough(made, layer)
-            check("{} layer {} is pass-through".format(name, layer), ok, detail)
+            check("{} layer {} holds only input and output".format(name, layer), ok, detail)
         check("{} saves".format(name), unreal.EditorAssetLibrary.save_asset(FOLDER + "/" + name, False))
     check("template untouched", template.get_editor_property("target_skeleton") == skeleton_a
           and core.layer_names(template) == ["RBF", "KWI"])

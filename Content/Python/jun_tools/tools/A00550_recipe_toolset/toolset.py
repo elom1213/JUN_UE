@@ -88,8 +88,9 @@ def _build_class():
             Animation layers cannot be created from script, so this duplicates a
             template that holds empty layers, retargets the copy to the skeleton,
             removes every layer that is not listed, and compiles it. The asset is
-            not saved. In each kept layer the input pose is wired straight to the
-            output - add nodes between them with the Blueprint tools.
+            not saved. Each kept layer holds an input pose node and an output node
+            that are NOT connected - create nodes and connect the pins with the
+            Blueprint tools (connect them directly for a pass-through layer).
 
             The default template has the layers "RBF" (input pose "InPose_RBF")
             and "KWI" (input pose "InPose_KWI"). The main AnimGraph holds only
