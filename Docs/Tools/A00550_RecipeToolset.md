@@ -2,7 +2,7 @@
 
 레시피(`JUN_Recipe`)가 MCP 로 부르는 에셋 생성 툴. 엔진 기능만 써서 **프로젝트 플러그인 없이** 동작한다.
 
-- **버전**: v01.00 (2026-12-15) — 첫 버전. 툴 2개
+- **버전**: v01.01 (2026-12-15) — `create_anim_blueprint` 에 `preview_mesh` 추가 · v01.00 첫 버전(툴 2개)
 - **엔진**: UE **5.8 이상** (툴셋 레지스트리가 5.8 부터). 그 아래에서는 등록만 건너뛰고 나머지 JUN 툴은 그대로 뜬다
 - **필요 플러그인**: `ToolsetRegistry` (MCP 를 쓰는 프로젝트라면 켜져 있다). KawaiiPhysics 등 프로젝트 플러그인은 필요 없다
 - **메뉴**: 없음 — MCP 툴셋 `JunRecipeToolset` 으로만 쓴다
@@ -18,7 +18,7 @@ MCP 에서 보이는 툴셋 이름은 `jun_tools.tools.A00550_recipe_toolset.too
 
 | 툴 | 인자 | 하는 일 |
 |----|------|---------|
-| `create_anim_blueprint` | `folder_path` · `asset_name` · `skeleton` | 스켈레톤을 지정한 빈 애님 블루프린트. 컴파일 · 저장하지 않는다 |
+| `create_anim_blueprint` | `folder_path` · `asset_name` · `skeleton` · `preview_mesh`(생략 가능) | 스켈레톤을 지정한 빈 애님 블루프린트. `preview_mesh` 를 주면 프리뷰 메시로 지정한다. 컴파일 · 저장하지 않는다 |
 | `create_anim_blueprint_from_template` | `folder_path` · `asset_name` · `skeleton` · `layers` · `template`(생략 가능) | 레이어 템플릿을 복제 → 스켈레톤 교체 → `layers` 에 없는 레이어 삭제 → 컴파일. 저장하지 않는다 |
 
 - `layers` 는 남길 레이어 이름 목록이다 (`["RBF"]`, `["RBF", "KWI"]`). 레이어가 필요 없으면 `[]` — 생략할 수 없다
@@ -26,7 +26,8 @@ MCP 에서 보이는 툴셋 이름은 `jun_tools.tools.A00550_recipe_toolset.too
 - 같은 경로에 에셋이 있으면 **만들지 않고 오류**를 낸다. 덮어쓰지 않는다.
 - 템플릿에 없는 레이어를 요구하면 복제하기 전에 오류를 낸다. 복제한 뒤 실패하면 복제본을 지운다.
 - 저장은 호출하는 쪽이 한다 (엔진 기본 `AssetTools` 등).
-- **프리뷰 메시는 지정하지 않는다** — 파이썬으로 지정할 방법이 없다 (4장).
+- **프리뷰 메시는 `create_anim_blueprint` 로 만들 때만 지정된다.** 이미 있는 애님 블루프린트에는 지정할 방법이 없어서(4장),
+  `create_anim_blueprint_from_template` 로 만든 것은 스켈레톤의 기본 프리뷰 메시로 보인다. 손으로는 애님 블루프린트 에디터의 Preview Scene Settings 에서 바꾼다.
 
 ## 2. 템플릿 `ABP_JUN_LayerTemplate`
 
@@ -58,7 +59,8 @@ MCP 에서 보이는 툴셋 이름은 `jun_tools.tools.A00550_recipe_toolset.too
 | 애니메이션 레이어 새로 만들기 | **불가** — 노출된 함수가 없다. `BlueprintEditorLibrary.add_function_graph` 는 일반 함수 그래프를 만든다 |
 | 대상 스켈레톤 교체 | `set_editor_property("target_skeleton", …)` 로 되고 컴파일된다 (복제본 포함) |
 | 레이어 삭제 | `BlueprintEditorLibrary.remove_function_graph(blueprint, 이름)` |
-| 프리뷰 메시 지정 | **불가** — `SetPreviewMesh` 는 UFUNCTION 이 아니고 `PreviewSkeletalMesh` 는 `Failed to find property` |
+| 프리뷰 메시 지정 — 만들 때 | 된다 — `AnimBlueprintFactory.preview_skeletal_mesh`. 컴파일 · 저장 뒤에도 남는다 (에셋 레지스트리 태그 `PreviewSkeletalMesh` 로 확인) |
+| 프리뷰 메시 지정 — 이미 있는 에셋 | **불가** — `SetPreviewMesh` 는 UFUNCTION 이 아니고, `PreviewSkeletalMesh` 는 `set_editor_property` · `ToolsetLibrary.set_object_properties` 둘 다 거부하며, `duplicatetransient` 라 복제로도 넘어오지 않는다 |
 | 툴셋 해제 → 재등록 | 된다 |
 
 ## 5. 검증
@@ -68,7 +70,7 @@ MCP 에서 보이는 툴셋 이름은 `jun_tools.tools.A00550_recipe_toolset.too
 
 | 엔진 | 결과 |
 |------|------|
-| 5.8.4 | **50/50** — 등록 · 툴 1 · 템플릿 내용 · 툴 2(두 레이어 / `RBF` / `KWI` / 없음) · 저장 · 거부와 되돌림 |
+| 5.8.4 | **56/56** — 등록 · 툴 1(프리뷰 메시 포함) · 템플릿 내용 · 툴 2(두 레이어 / `RBF` / `KWI` / 없음) · 저장 · 거부와 되돌림 |
 | 5.4.4 | **6/6** — 플러그인 로드, 툴셋 미등록, 툴 1 로직 |
 
 **켜진 에디터 + MCP (2026-12-15)**: MANU 프로젝트에서 두 툴을 MCP 로 불러 애님 블루프린트 3개를 만들었다

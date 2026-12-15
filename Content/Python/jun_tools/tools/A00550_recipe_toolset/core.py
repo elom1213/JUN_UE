@@ -10,9 +10,12 @@
 # ── 실측 (UE 5.8.4, 2026-12-15) ─────────────────────────────────────────────
 #   - 스켈레톤을 지정한 애님 블루프린트는 AnimBlueprintFactory(target_skeleton, parent_class) 로 만든다.
 #     엔진 기본 BlueprintTools.create 는 BlueprintFactory 를 써서 스켈레톤을 넣을 수 없다.
-#   - 프리뷰 메시는 파이썬으로 지정할 수 없다. UAnimBlueprint::SetPreviewMesh 는 UFUNCTION 이 아니고,
-#     프로퍼티 PreviewSkeletalMesh 는 편집 지정자가 없어 set_editor_property 가 "Failed to find property" 로
-#     거부한다. 그래서 툴에 preview_mesh 인자를 두지 않는다 (에디터는 스켈레톤의 기본 메시로 미리 본다).
+#   - 프리뷰 메시는 **만들 때만** 지정할 수 있다 - AnimBlueprintFactory.preview_skeletal_mesh (팩토리가 SetPreviewMesh 를 부른다).
+#     이미 있는 애님 블루프린트에는 지정할 길이 없다: UAnimBlueprint::SetPreviewMesh 는 UFUNCTION 이 아니고,
+#     프로퍼티 PreviewSkeletalMesh 는 편집 지정자가 없어 set_editor_property · ToolsetLibrary.set_object_properties 둘 다 거부하며,
+#     duplicatetransient 라 복제로도 넘어오지 않는다. 그래서 create_anim_blueprint 만 preview_mesh 를 받고,
+#     템플릿 복제(create_anim_blueprint_from_template)는 받지 못한다 → 에디터는 스켈레톤의 기본 메시로 미리 본다.
+#     지정됐는지는 에셋 레지스트리 태그 PreviewSkeletalMesh 로 읽는다 → preview_mesh_path().
 #   - 만들어진 애님 블루프린트의 target_skeleton 은 set_editor_property 로 바뀌고 컴파일도 된다.
 #   - 애니메이션 레이어를 **새로 만드는** 함수는 파이썬에 없다 (add_function_graph 는 일반 함수 그래프를 만든다).
 #     그래서 빈 레이어가 든 템플릿을 복제한다 → create_anim_blueprint_from_template().
@@ -32,8 +35,16 @@ def asset_path(folder_path, asset_name):
     return "{}/{}".format(folder_path.rstrip("/"), asset_name)
 
 
-def create_anim_blueprint(folder_path, asset_name, skeleton):
+def preview_mesh_path(anim_blueprint):
+    """애님 블루프린트에 지정된 프리뷰 메시의 경로. 지정되지 않았으면 빈 문자열."""
+    value = unreal.AssetRegistryHelpers.create_asset_data(anim_blueprint).get_tag_value("PreviewSkeletalMesh")
+    return "" if value is None or str(value) == "None" else str(value)
+
+
+def create_anim_blueprint(folder_path, asset_name, skeleton, preview_mesh=None):
     """대상 스켈레톤을 지정해 빈 애님 블루프린트를 만든다. 컴파일 · 저장은 하지 않는다.
+
+    preview_mesh 를 주면 그 메시를 프리뷰 메시로 지정한다. 메시의 스켈레톤이 skeleton 과 다르면 만들지 않는다.
 
     같은 경로에 에셋이 이미 있으면 만들지 않고 예외를 낸다 (덮어쓰지 않는다).
     """
@@ -42,10 +53,15 @@ def create_anim_blueprint(folder_path, asset_name, skeleton):
     path = asset_path(folder_path, asset_name)
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         raise RuntimeError("Asset already exists, nothing was created: {}".format(path))
+    if preview_mesh is not None and preview_mesh.get_editor_property("skeleton") != skeleton:
+        raise ValueError("preview_mesh {} does not use the skeleton {}. Nothing was created.".format(
+            preview_mesh.get_name(), skeleton.get_name()))
 
     factory = unreal.AnimBlueprintFactory()
     factory.set_editor_property("target_skeleton", skeleton)
     factory.set_editor_property("parent_class", unreal.AnimInstance.static_class())
+    if preview_mesh is not None:
+        factory.set_editor_property("preview_skeletal_mesh", preview_mesh)
     asset = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
         asset_name, folder_path.rstrip("/"), unreal.AnimBlueprint, factory)
     if not isinstance(asset, unreal.AnimBlueprint):

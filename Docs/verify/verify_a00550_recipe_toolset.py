@@ -95,15 +95,25 @@ def main():
         # 5.8 미만: 툴셋은 등록되지 않고, 아래 실측은 5.8+ API 를 쓴다. 플러그인이 뜨고 core 가 도는 것까지만 본다
         say("SUMMARY {}/{} passed (no toolset registry - measurements skipped)".format(sum(RESULTS), len(RESULTS)))
         return
+    check("no preview mesh unless asked", core.preview_mesh_path(blueprint) == "", core.preview_mesh_path(blueprint))
+    with_preview = core.create_anim_blueprint(FOLDER, "ABP_Verify_Preview", skeleton_a, mesh_a)
+    check("core sets preview mesh", core.preview_mesh_path(with_preview) == mesh_a.get_path_name(), core.preview_mesh_path(with_preview))
+    error = raises(lambda: core.create_anim_blueprint(FOLDER, "ABP_Verify_WrongMesh", skeleton_b, mesh_a))
+    check("preview mesh of another skeleton rejected", error is not None and "does not use" in error, str(error))
+    check("nothing created for wrong preview mesh", not unreal.EditorAssetLibrary.does_asset_exist(FOLDER + "/ABP_Verify_WrongMesh"))
     unreal.BlueprintEditorLibrary.compile_blueprint(blueprint)
     measure("status after compile", blueprint.get_editor_property("status"))
 
     if toolset_class is not None:
-        via_tool = toolset_class.create_anim_blueprint(FOLDER, "ABP_Verify_Tool", skeleton_a)
+        via_tool = toolset_class.create_anim_blueprint(FOLDER, "ABP_Verify_Tool", skeleton_a, mesh_a)
         check("tool creates AnimBlueprint", isinstance(via_tool, unreal.AnimBlueprint))
+        check("tool sets preview mesh", core.preview_mesh_path(via_tool) == mesh_a.get_path_name(), core.preview_mesh_path(via_tool))
+        unreal.BlueprintEditorLibrary.compile_blueprint(via_tool)
+        check("preview mesh survives compile + save", unreal.EditorAssetLibrary.save_asset(FOLDER + "/ABP_Verify_Tool", False)
+              and str(unreal.EditorAssetLibrary.find_asset_data(FOLDER + "/ABP_Verify_Tool").get_tag_value("PreviewSkeletalMesh")) == mesh_a.get_path_name())
 
     # ── 실측 ────────────────────────────────────────────────────────────────
-    # M4 프리뷰 메시 - 파이썬으로 지정할 수 없다 (그래서 툴에 인자가 없다). 엔진이 바뀌면 여기서 드러난다
+    # M4 이미 있는 애님 블루프린트에는 프리뷰 메시를 지정할 수 없다 (만들 때 팩토리로만 된다). 엔진이 바뀌면 여기서 드러난다
     measure("M4 preview mesh settable", raises(
         lambda: blueprint.set_editor_property("preview_skeletal_mesh", mesh_a)) is None)
     # M1 (부분) 만들어진 애님 블루프린트의 대상 스켈레톤 교체 - 레이어가 든 복제본은 템플릿이 생긴 뒤 확인

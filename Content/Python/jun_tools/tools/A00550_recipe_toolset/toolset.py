@@ -57,7 +57,8 @@ def _build_class():
         def create_anim_blueprint(
                 folder_path: str,
                 asset_name: str,
-                skeleton: unreal.Skeleton) -> unreal.AnimBlueprint:
+                skeleton: unreal.Skeleton,
+                preview_mesh: unreal.SkeletalMesh | None = None) -> unreal.AnimBlueprint:
             """Creates an empty Anim Blueprint with a target skeleton.
 
             The AnimGraph holds only the Output Pose node. The asset is neither
@@ -68,11 +69,14 @@ def _build_class():
                 folder_path: Content folder that will hold the asset, e.g. /Game/Folder.
                 asset_name: Name of the new Anim Blueprint.
                 skeleton: Target skeleton.
+                preview_mesh: Optional preview mesh. It must use the target skeleton.
+                    A preview mesh can only be set here, at creation - there is
+                    no way to set it on an existing Anim Blueprint.
 
             Returns:
                 The Anim Blueprint that was created.
             """
-            return _core().create_anim_blueprint(folder_path, asset_name, skeleton)
+            return _core().create_anim_blueprint(folder_path, asset_name, skeleton, preview_mesh)
 
         # MCP(UE 5.8)는 생략 가능한 리스트 인자를 변환하지 못한다 → layers 는 필수 list. 레이어가 없으면 [] 를 준다.
         @toolset_registry.tool_call
@@ -95,6 +99,10 @@ def _build_class():
             The default template has the layers "RBF" (input pose "InPose_RBF")
             and "KWI" (input pose "InPose_KWI"). The main AnimGraph holds only
             the Output Pose node.
+
+            A preview mesh cannot be set on the result (the engine exposes no way
+            to do it on a duplicated Anim Blueprint) - the editor previews it with
+            the skeleton's default preview mesh.
 
             Raises if an asset already exists at folder_path/asset_name, or if a
             requested layer is not in the template - nothing is created then.

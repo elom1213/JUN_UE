@@ -1,5 +1,16 @@
 # CHANGELOG — JUNTools
 
+## v01.20 (2026-12-15)
+
+### Changed
+- **`A00550_recipe_toolset` v01.01** — `create_anim_blueprint` 에 `preview_mesh`(생략 가능) 추가. `AnimBlueprintFactory.preview_skeletal_mesh` 로
+  만들 때 지정한다. 메시의 스켈레톤이 대상 스켈레톤과 다르면 만들지 않는다. (툴 인자가 바뀌어 에디터 재시작 필요)
+- 이미 있는 애님 블루프린트에는 프리뷰 메시를 지정할 길이 없음을 확인 — `create_anim_blueprint_from_template` 은 인자를 받지 못한다
+  (복제본은 스켈레톤의 기본 프리뷰 메시로 보인다).
+
+### Verified
+- `verify_a00550_recipe_toolset.py` — UE 5.8.4 **56/56**, UE 5.4.4 **6/6**.
+
 ## v01.19 (2026-12-15)
 
 ### Added
