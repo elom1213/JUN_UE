@@ -11,7 +11,7 @@
 #   `@unreal.uclass()` 를 같은 이름으로 다시 만들면 ensure 가 뜬다 (CLAUDE.md 3장, A00530 과 같은 함정).
 #   그래서 툴셋 클래스는 jun_tools 밖의 세션 모듈에 두고 세션당 한 번만 만든다.
 #   툴 본문은 호출할 때마다 core 모듈을 다시 찾아 부르므로, core.py 수정은 `Reload JUN Tools` 로 반영된다.
-#   툴의 이름 · 인자 · 설명을 바꿨을 때만 에디터 재시작이 필요하다.
+#   툴의 이름 · 인자 · 설명을 바꾸거나 툴을 추가했을 때만 에디터 재시작이 필요하다.
 #
 #   툴 설명문(독스트링)은 MCP 로 에이전트에게 보이는 문자열이라 영어로 쓴다.
 
@@ -73,6 +73,44 @@ def _build_class():
                 The Anim Blueprint that was created.
             """
             return _core().create_anim_blueprint(folder_path, asset_name, skeleton)
+
+        # MCP(UE 5.8)는 생략 가능한 리스트 인자를 변환하지 못한다 → layers 는 필수 list. 레이어가 없으면 [] 를 준다.
+        @toolset_registry.tool_call
+        @staticmethod
+        def create_anim_blueprint_from_template(
+                folder_path: str,
+                asset_name: str,
+                skeleton: unreal.Skeleton,
+                layers: list[str],
+                template: unreal.AnimBlueprint | None = None) -> unreal.AnimBlueprint:
+            """Creates an Anim Blueprint that already contains empty animation layers.
+
+            Animation layers cannot be created from script, so this duplicates a
+            template that holds empty layers, retargets the copy to the skeleton,
+            removes every layer that is not listed, and compiles it. The asset is
+            not saved. In each kept layer the input pose is wired straight to the
+            output - add nodes between them with the Blueprint tools.
+
+            The default template has the layers "RBF" (input pose "InPose_RBF")
+            and "KWI" (input pose "InPose_KWI"). The main AnimGraph holds only
+            the Output Pose node.
+
+            Raises if an asset already exists at folder_path/asset_name, or if a
+            requested layer is not in the template - nothing is created then.
+
+            Args:
+                folder_path: Content folder that will hold the asset, e.g. /Game/Folder.
+                asset_name: Name of the new Anim Blueprint.
+                skeleton: Target skeleton.
+                layers: Names of the layers to keep. Pass [] to keep none.
+                template: Optional template Anim Blueprint. Defaults to
+                    /JUNTools/A00550_recipe_toolset/ABP_JUN_LayerTemplate.
+
+            Returns:
+                The compiled Anim Blueprint that was created.
+            """
+            return _core().create_anim_blueprint_from_template(
+                folder_path, asset_name, skeleton, layers, template)
 
     return JunRecipeToolset
 

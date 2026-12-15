@@ -1,5 +1,23 @@
 # CHANGELOG — JUNTools
 
+## v01.19 (2026-12-15)
+
+### Added
+- **`A00550_recipe_toolset` v01.00 — JUN Recipe Toolset.** JUN 플러그인이 등록하는 MCP 툴셋 `JunRecipeToolset` (UE 5.8+, 메뉴 없음).
+  레시피(`JUN_Recipe`)가 프로젝트 플러그인(KawaiiPhysics 등)에 기대지 않고 애님 블루프린트를 만들게 한다.
+  - `create_anim_blueprint(folder_path, asset_name, skeleton)` — 스켈레톤을 지정한 빈 애님 블루프린트.
+  - `create_anim_blueprint_from_template(folder_path, asset_name, skeleton, layers, template=None)` — 빈 애니메이션 레이어가 든
+    템플릿을 복제 → 대상 스켈레톤 교체 → `layers` 에 없는 레이어 삭제 → 컴파일. 레이어를 새로 만드는 엔진 함수가
+    파이썬에 없어서 택한 방법이다.
+- 에셋 `Content/A00550_recipe_toolset/ABP_JUN_LayerTemplate.uasset` (사용자 제작, 5.4 저장) — 레이어 `RBF`(`InPose_RBF`) · `KWI`(`InPose_KWI`).
+
+### Changed
+- `init_unreal.py` — 툴셋 등록 블록(별도 try). `toolset_registry` 가 없으면(5.8 미만 · 플러그인 꺼짐) 건너뛴다.
+
+### Verified
+- `verify_a00550_recipe_toolset.py` — KawaiiPhysics 가 없는 빈 프로젝트, UE 5.8.4 **50/50**. UE 5.4.4 **6/6**
+  (툴셋 미등록 · 플러그인 로드 · 툴 1 로직. 툴 2 는 5.8 API 를 써서 5.4 에서는 돌리지 않는다).
+
 ## v01.18 (2026-12-13)
 
 ### Added

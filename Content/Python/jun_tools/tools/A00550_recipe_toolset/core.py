@@ -14,8 +14,17 @@
 #     프로퍼티 PreviewSkeletalMesh 는 편집 지정자가 없어 set_editor_property 가 "Failed to find property" 로
 #     거부한다. 그래서 툴에 preview_mesh 인자를 두지 않는다 (에디터는 스켈레톤의 기본 메시로 미리 본다).
 #   - 만들어진 애님 블루프린트의 target_skeleton 은 set_editor_property 로 바뀌고 컴파일도 된다.
+#   - 애니메이션 레이어를 **새로 만드는** 함수는 파이썬에 없다 (add_function_graph 는 일반 함수 그래프를 만든다).
+#     그래서 빈 레이어가 든 템플릿을 복제한다 → create_anim_blueprint_from_template().
+#     복제본에서도 스켈레톤 교체가 되고, 레이어 그래프는 remove_function_graph(blueprint, 이름) 으로 지워지며,
+#     두 레이어 · 한 레이어 · 레이어 없음 모두 컴파일된다 (헤드리스, 진짜 템플릿으로 확인).
 
 import unreal
+
+# 빈 애니메이션 레이어가 든 템플릿 (사용자 제작, UE 5.4 저장). 대상 스켈레톤은 엔진 기본 SkeletalCube_Skeleton.
+TEMPLATE_PATH = "/JUNTools/A00550_recipe_toolset/ABP_JUN_LayerTemplate"
+# 레이어가 아닌 그래프 - 지우는 대상에서 뺀다
+BASE_GRAPHS = ("AnimGraph", "EventGraph")
 
 
 def asset_path(folder_path, asset_name):
@@ -43,3 +52,67 @@ def create_anim_blueprint(folder_path, asset_name, skeleton):
         raise RuntimeError("Unable to create an Anim Blueprint at {}".format(path))
 
     return asset
+
+
+def _graph_names(blueprint):
+    return [graph.get_name() for graph in unreal.BlueprintEditorLibrary.list_graphs(blueprint)]
+
+
+def layer_names(blueprint):
+    """애님 블루프린트의 애니메이션 레이어 이름 (AnimGraph 를 뺀 애니메이션 그래프)."""
+    names = []
+    for graph in unreal.BlueprintEditorLibrary.list_graphs(blueprint):
+        if graph.get_name() in BASE_GRAPHS:
+            continue
+        if graph.get_class().get_name() == "AnimationGraph":
+            names.append(graph.get_name())
+    return names
+
+
+def create_anim_blueprint_from_template(folder_path, asset_name, skeleton, layers, template=None):
+    """레이어 템플릿을 복제해, 대상 스켈레톤을 바꾸고 `layers` 에 없는 레이어를 지운 뒤 컴파일한다.
+
+    저장은 하지 않는다. 같은 경로에 에셋이 있으면 만들지 않고, 템플릿에 없는 레이어를 요구하면
+    복제하기 전에 예외를 낸다. 복제한 뒤에 실패하면 복제본을 지우고 예외를 다시 낸다.
+    """
+    if skeleton is None:
+        raise ValueError("skeleton must not be None.")
+    path = asset_path(folder_path, asset_name)
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        raise RuntimeError("Asset already exists, nothing was created: {}".format(path))
+
+    if template is None:
+        template = unreal.load_asset(TEMPLATE_PATH)
+        if template is None:
+            raise RuntimeError("Layer template not found: {}".format(TEMPLATE_PATH))
+    if not isinstance(template, unreal.AnimBlueprint):
+        raise ValueError("template must be an Anim Blueprint.")
+
+    wanted = list(layers)
+    available = layer_names(template)
+    missing = [name for name in wanted if name not in available]
+    if missing:
+        raise ValueError("Template {} has no layer {} (it has {}). Nothing was created.".format(
+            template.get_name(), missing, available))
+
+    blueprint = unreal.EditorAssetLibrary.duplicate_asset(template.get_outermost().get_name(), path)
+    if not isinstance(blueprint, unreal.AnimBlueprint):
+        raise RuntimeError("Unable to duplicate the layer template to {}".format(path))
+    try:
+        blueprint.set_editor_property("target_skeleton", skeleton)
+        library = unreal.BlueprintEditorLibrary
+        for name in layer_names(blueprint):
+            if name in wanted:
+                continue
+            library.remove_function_graph(blueprint, name)
+            if name in _graph_names(blueprint):
+                raise RuntimeError("Unable to remove layer {}".format(name))
+        library.compile_blueprint(blueprint)
+        status = blueprint.get_editor_property("status")
+        if status not in (unreal.BlueprintStatus.BS_UP_TO_DATE,
+                          unreal.BlueprintStatus.BS_UP_TO_DATE_WITH_WARNINGS):
+            raise RuntimeError("Compile failed after the skeleton change (status {})".format(status))
+    except Exception:
+        unreal.EditorAssetLibrary.delete_asset(path)
+        raise
+    return blueprint

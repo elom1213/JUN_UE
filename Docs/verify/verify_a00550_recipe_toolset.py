@@ -4,7 +4,8 @@
 #
 # A00550 Recipe Toolset - headless verification.
 #
-# Run against a SCRATCH project (it creates assets under /Game/JP__Verify and does not save them).
+# Run against a SCRATCH project (it creates assets under /Game/JP__Verify and saves some of them -
+# delete <Scratch>/Content/JP__Verify before running again).
 # The scratch .uproject must enable the ToolsetRegistry plugin on UE 5.8+.
 #
 #   UnrealEditor-Cmd.exe <Scratch>.uproject -PLUGIN="<JUN_UE>/JUNTools.uplugin" ^
@@ -115,9 +116,60 @@ def main():
     # M3 레이어 그래프를 지울 때 쓸 함수가 있는가
     library = unreal.BlueprintEditorLibrary
     measure("M3 graph functions", [name for name in dir(library) if "graph" in name])
-    # 템플릿
-    template = "/JUNTools/A00550_recipe_toolset/ABP_JUN_LayerTemplate"
-    measure("template exists", unreal.EditorAssetLibrary.does_asset_exist(template))
+
+    # ── 툴 2: create_anim_blueprint_from_template ───────────────────────────
+    def nodes_of(target, graph_name):
+        graph = [g for g in library.list_graphs(target) if g.get_name() == graph_name][0]
+        return unreal.BlueprintGraphEditor.get_graph_editor(graph).list_all_nodes()
+
+    def layer_is_passthrough(target, layer):
+        """레이어 안에 입력 포즈 InPose_<레이어> 와 Output Pose 만 있는가."""
+        nodes = nodes_of(target, layer)
+        kinds = sorted(node.get_class().get_name() for node in nodes)
+        names = [str(node.get_editor_property("node").get_editor_property("name")) for node in nodes
+                 if node.get_class().get_name() == "AnimGraphNode_LinkedInputPose"]
+        return kinds == ["AnimGraphNode_LinkedInputPose", "AnimGraphNode_Root"] and names == ["InPose_" + layer], \
+            "{} {}".format(kinds, names)
+
+    template = unreal.load_asset(core.TEMPLATE_PATH)
+    check("template loads", isinstance(template, unreal.AnimBlueprint))
+    check("template layers", core.layer_names(template) == ["RBF", "KWI"], str(core.layer_names(template)))
+    check("template skeleton is engine default", template.get_editor_property("target_skeleton") == skeleton_a)
+    for layer in ("RBF", "KWI"):
+        ok, detail = layer_is_passthrough(template, layer)
+        check("template layer {} is pass-through".format(layer), ok, detail)
+    main_kinds = [node.get_class().get_name() for node in nodes_of(template, "AnimGraph")]
+    check("template main graph holds only the output", main_kinds == ["AnimGraphNode_Root"], str(main_kinds))
+
+    up_to_date = (unreal.BlueprintStatus.BS_UP_TO_DATE, unreal.BlueprintStatus.BS_UP_TO_DATE_WITH_WARNINGS)
+    for name, layers in (("ABP_Verify_Both", ["RBF", "KWI"]), ("ABP_Verify_RBF", ["RBF"]),
+                         ("ABP_Verify_KWI", ["KWI"]), ("ABP_Verify_NoLayer", [])):
+        if toolset_class is not None:
+            made = toolset_class.create_anim_blueprint_from_template(FOLDER, name, skeleton_b, layers)
+        else:
+            made = core.create_anim_blueprint_from_template(FOLDER, name, skeleton_b, layers)
+        check("{} created".format(name), isinstance(made, unreal.AnimBlueprint))
+        check("{} skeleton".format(name), made.get_editor_property("target_skeleton") == skeleton_b)
+        check("{} layers".format(name), core.layer_names(made) == layers, str(core.layer_names(made)))
+        check("{} compiled".format(name), made.get_editor_property("status") in up_to_date)
+        for layer in layers:
+            ok, detail = layer_is_passthrough(made, layer)
+            check("{} layer {} is pass-through".format(name, layer), ok, detail)
+        check("{} saves".format(name), unreal.EditorAssetLibrary.save_asset(FOLDER + "/" + name, False))
+    check("template untouched", template.get_editor_property("target_skeleton") == skeleton_a
+          and core.layer_names(template) == ["RBF", "KWI"])
+
+    error = raises(lambda: core.create_anim_blueprint_from_template(FOLDER, "ABP_Verify_Bad", skeleton_b, ["RBF", "XYZ"]))
+    check("unknown layer rejected", error is not None and "XYZ" in error, str(error))
+    check("nothing created for unknown layer", not unreal.EditorAssetLibrary.does_asset_exist(FOLDER + "/ABP_Verify_Bad"))
+    error = raises(lambda: core.create_anim_blueprint_from_template(FOLDER, "ABP_Verify_Both", skeleton_b, []))
+    check("template tool does not overwrite", error is not None and "already exists" in error, str(error))
+    check("template tool rejects None skeleton",
+          raises(lambda: core.create_anim_blueprint_from_template(FOLDER, "ABP_Verify_None2", None, [])) is not None)
+    # 실패하면 복제본을 지우는가 - 스켈레톤 자리에 다른 타입을 넣어 복제 뒤에 실패시킨다
+    error = raises(lambda: core.create_anim_blueprint_from_template(FOLDER, "ABP_Verify_Rollback", mesh_a, []))
+    check("failure after duplicate raises", error is not None, str(error)[:120])
+    check("failed copy is removed", not unreal.EditorAssetLibrary.does_asset_exist(FOLDER + "/ABP_Verify_Rollback"))
 
     say("SUMMARY {}/{} passed".format(sum(RESULTS), len(RESULTS)))
 

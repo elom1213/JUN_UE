@@ -2,7 +2,7 @@
 title: 작업 일지 (WORKLOG) — Unreal
 aliases: [WORKLOG, 작업일지, devlog, UE 작업일지]
 tags: [worklog, unreal, unreal-python]
-updated: 2026-12-13
+updated: 2026-12-15
 ---
 
 # 작업 일지 (WORKLOG) — Unreal
@@ -30,7 +30,20 @@ git 커밋 기록을 근거로 하루 작업을 요약한다. 최신 날짜가 �
 
 ---
 
-## 2026-12-13 (오늘)
+## 2026-12-15 (오늘)
+
+> [!summary] **`A00550_recipe_toolset` v01.00 — JUN Recipe Toolset (MCP 툴셋, UE 5.8+)** (플러그인 v01.18→01.19) `#A00550` `#mcp` `#recipe`
+- 요청: 레시피 `RIG_A000010`(JUN_Recipe)이 KawaiiPhysics 플러그인 없이 실행되게 의존을 없애고, "템플릿 복제 + 스켈레톤 교체" 툴을 만든다. 계획서 먼저.
+- 결정: 번호 · 이름 `A00550_recipe_toolset` / `JunRecipeToolset` · 템플릿 에셋은 사용자가 5.4 에서 제작 · 메뉴 없음.
+- 확인(헤드리스 5.8.4): 애님 블루프린트의 `target_skeleton` 은 `set_editor_property` 로 바뀐다(복제본 포함) ·
+  레이어 그래프는 `remove_function_graph` 로 지워진다 · **프리뷰 메시는 파이썬으로 지정할 수 없다**(인자에서 뺌) ·
+  애니메이션 레이어를 새로 만드는 함수는 없다 → 템플릿 복제.
+- 한 일: `core.py`(unreal 만 의존) · `toolset.py`(등록, uclass 는 세션 모듈에 두어 세션당 1 회) · `init_unreal.py` 등록 블록.
+  실패하면 복제본을 지우고, 기존 에셋은 덮어쓰지 않는다.
+- 문서: [A00550_RecipeToolset](Tools/A00550_RecipeToolset.md), [계획서](Plans/A00550_RecipeToolset_Plan.md), `CHANGELOG.md` v01.19.
+- 검증: `verify_a00550_recipe_toolset.py` 5.8.4 **50/50**, 5.4.4 **6/6**(툴셋 미등록 확인). 켜진 에디터에서 MCP 로 부르는 확인은 대기.
+
+## 2026-12-13
 
 > [!summary] **`A00540_setup_tool` v01.00 — JUN Setup Tool + 프로파일 `Claude MCP` (UE 5.8+)** (플러그인 v01.17→01.18) `#A00540` `#setup` `#mcp`
 - 요청: 원하는 언리얼 세팅 묶음을 Profile 로 분류해 버튼 하나로 적용하는 툴. 생성 · 수정은 Claude, 삭제는 사용자.
